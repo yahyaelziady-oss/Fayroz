@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>إدارة الدرجات - منظومة الإدارة السحابية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-dark@4/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="permissions.js"></script>
+
+    <!-- سكربت التحميل الفوري لمنع التأخير -->
+    <script>
+        const currentCenterId = sessionStorage.getItem("activeCenterId");
+        if (!currentCenterId) { window.location.href = "index.html"; }
+    </script>
+
+    <style>
+        :root {
+            --bg-dark: #121826; --bg-nav: #1e2532; --text-main: #ffffff; --text-muted: #cbd5e1;
+            --btn-blue: #3b82f6; --btn-purple: #7c3aed; --btn-orange: #f59e0b;
+            --btn-green: #10b981; --btn-red: #ef4444; --btn-cyan: #0ea5e9; --btn-gray: #475569;
+            --border: #334155; --card-bg: #1a1f2c;
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: var(--text-main); max-width: 500px; margin: 0 auto; min-height: 100vh; position: relative; padding-bottom: 85px; overflow-x: hidden; box-shadow: 0 0 25px rgba(0,0,0,0.6); }
+
+        /* الهيدر الموحد */
+        .top-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .menu-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--btn-purple); min-width: 32px; height: 32px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .profile-pic { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--btn-purple); }
+        .net-status { position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background-color: var(--btn-green); border: 2px solid var(--bg-nav); z-index: 10; display: flex; justify-content: center; align-items: center; }
+
+        .profile-info { display: flex; flex-direction: column; justify-content: center; text-align: right; }
+        .profile-info h1 { font-size: 13px; font-weight: 800; color: #ffffff; margin-bottom: 0; }
+        .profile-info p { font-size: 9px; color: var(--text-muted); font-weight: 600; margin: 0; }
+
+        .mode-toggle-btn {
+            background: rgba(124, 58, 237, 0.16); border: 1px solid rgba(124, 58, 237, 0.45);
+            color: #d8b4fe; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 900;
+            cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.2s;
+        }
+        .mode-toggle-btn.active { background: var(--btn-purple); color: #fff; border-color: var(--btn-purple); box-shadow: 0 2px 10px rgba(124,58,237,0.4); }
+
+        /* أزرار الإجراءات العلوية */
+        .header-actions-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; padding: 0 12px; margin-top: 8px; }
+        .honor-board-btn { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #000; border: none; padding: 8px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 900; display: flex; justify-content: center; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.28); }
+        .fail-radar-btn { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; padding: 8px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 900; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; }
+        .settings-cert-btn { background: var(--card-bg); border: 1px solid var(--btn-cyan); color: var(--btn-cyan); padding: 8px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 900; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; }
+
+        /* شريط جلسة الامتحان النشطة */
+        .session-bar-card {
+            background: linear-gradient(145deg, #1a2234, #141b2b); border: 1px solid rgba(124, 58, 237, 0.35);
+            border-radius: 10px; margin: 8px 12px; padding: 9px;
+        }
+        .session-bar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; gap: 6px; }
+        .session-bar-title { font-size: 11px; font-weight: 900; color: #c4b5fd; display: flex; align-items: center; gap: 5px; }
+        .btn-prev-exams {
+            background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.4);
+            color: #38bdf8; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900;
+            cursor: pointer; display: flex; align-items: center; gap: 4px;
+        }
+        .session-controls-grid { display: grid; grid-template-columns: 1.45fr 1fr 0.8fr; gap: 6px; }
+        .session-field label { display: block; font-size: 9px; color: #94a3b8; font-weight: 800; margin-bottom: 3px; }
+        .session-date-label { font-size: 10px; color: #fbbf24; font-weight: 800; margin-top: 6px; text-align: center; background: rgba(251,191,36,0.08); padding: 3px 6px; border-radius: 6px; }
+
+        /* الفلاتر */
+        .filters-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; margin: 8px 12px; padding: 9px; }
+        .form-input { width: 100%; padding: 6px 9px; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; color: white; font-size: 11px; font-weight: 700; font-family: 'Cairo'; outline: none; }
+        .form-input:focus { border-color: var(--btn-purple); }
+
+        .status-pills-nav { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 7px; scrollbar-width: none; }
+        .status-pills-nav::-webkit-scrollbar { display: none; }
+        .st-pill {
+            flex: 0 0 auto; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--border);
+            background: var(--bg-dark); color: #94a3b8; font-size: 10px; font-weight: 800; cursor: pointer;
+            display: flex; align-items: center; gap: 4px; transition: 0.2s;
+        }
+        .st-pill .pcnt { background: rgba(0,0,0,0.4); padding: 1px 5px; border-radius: 10px; font-size: 9px; }
+        .st-pill.active { background: var(--btn-purple); color: #fff; border-color: var(--btn-purple); }
+        .st-pill.active .pcnt { background: rgba(255,255,255,0.22); }
+
+        .filters-bottom-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px; margin-top: 6px; }
+        .clear-records-btn { width: 100%; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 6px; border-radius: 6px; font-weight: 800; font-size: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; }
+
+        /* شريط الإنجاز وإحصائيات الامتحان */
+        .progress-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; margin: 0 12px 8px 12px; padding: 9px; }
+        .progress-header { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 10.5px; font-weight: 800; }
+        .progress-track { width: 100%; height: 6px; background: var(--bg-dark); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--btn-purple), var(--btn-blue)); border-radius: 10px; width: 0%; transition: width 0.5s; }
+
+        .exam-stats-mini-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+        .esm-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 7px; padding: 5px 3px; text-align: center; }
+        .esm-val { font-size: 11.5px; font-weight: 900; color: #fff; }
+        .esm-lbl { font-size: 8.5px; color: #94a3b8; font-weight: 700; }
+
+        .progress-actions-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px; }
+        .bulk-grade-btn { width: 100%; background: rgba(59, 130, 246, 0.15); border: 1px dashed var(--btn-blue); color: #93c5fd; padding: 6px; border-radius: 7px; font-weight: 900; font-size: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; }
+        .print-rank-btn { width: 100%; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; padding: 6px; border-radius: 7px; font-weight: 900; font-size: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; }
+
+        /* كارت الطالب (الوضع العادي) */
+        .students-list { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
+        .student-card { background: var(--card-bg); border: 1px solid var(--border); border-right: 3px solid var(--btn-purple); border-radius: 9px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
+        .sc-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .sc-info-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .sc-avatar { width: 32px; height: 32px; background: linear-gradient(135deg, var(--btn-blue), var(--btn-purple)); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 13px; font-weight: 900; color: white; flex-shrink: 0; }
+        .sc-name { font-size: 12px; font-weight: 900; color: #fff; margin: 0 0 2px 0; }
+        .sc-meta { display: flex; gap: 5px; font-size: 8.5px; font-weight: 800; flex-wrap: wrap; }
+        .sc-group-badge { background: rgba(59, 130, 246, 0.15); color: #93c5fd; padding: 2px 5px; border-radius: 4px; }
+        .sc-code-badge { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #000000; padding: 2px 5px; border-radius: 4px; font-weight: 900; }
+        .sc-att-pill { padding: 2px 6px; border-radius: 4px; font-size: 8.5px; font-weight: 900; }
+        .att-p { background: rgba(16,185,129,0.16); color: #34d399; }
+        .att-a { background: rgba(239,68,68,0.16); color: #f87171; }
+        .att-n { background: rgba(148,163,184,0.12); color: #94a3b8; }
+
+        .sc-grade-status { background: rgba(255,255,255,0.03); border: 1px dashed var(--border); padding: 5px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; color: #cbd5e1; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .sc-grade-status.graded { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; }
+        .sc-grade-status.graded-fail { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+        .sc-grade-status.absent { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; }
+        .sc-grade-status.skipped { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; }
+
+        .sc-actions { display: grid; grid-template-columns: 1.2fr 1fr 1fr 0.9fr; gap: 4px; }
+        .btn-action { padding: 6px 3px; border-radius: 6px; border: none; font-size: 9.5px; font-weight: 900; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 3px; transition: 0.2s; }
+        .btn-action:active { transform: scale(0.95); }
+        .btn-grade { background: rgba(139, 92, 246, 0.18); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.38); }
+        .btn-manage { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .btn-history { background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.35); }
+        .btn-wa-mini { background: rgba(16, 185, 129, 0.18); color: #4ade80; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+        /* ================= وضع الرصد الجدولي السريع ================= */
+        .fast-table-wrap { display: flex; flex-direction: column; gap: 6px; }
+        .fast-row-card {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+            padding: 7px 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .fast-row-card.fr-saved { border-right: 3px solid var(--btn-green); }
+        .fast-row-card.fr-fail { border-right: 3px solid var(--btn-red); }
+        .fast-row-card.fr-abs { border-right: 3px solid var(--btn-red); background: rgba(239, 68, 68, 0.05); }
+        .fast-row-card.fr-skip { border-right: 3px solid var(--btn-orange); }
+        .fr-info { flex: 1; min-width: 0; }
+        .fr-name { font-size: 11.5px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fr-sub { font-size: 9px; color: #94a3b8; font-weight: 700; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+        .fr-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .fr-input {
+            width: 56px; padding: 5px 4px; border-radius: 6px; border: 1.5px solid #475569;
+            background: var(--bg-dark); color: #fff; text-align: center; font-size: 13px; font-weight: 900; outline: none;
+        }
+        .fr-input:focus { border-color: var(--btn-purple); box-shadow: 0 0 0 2px rgba(124,58,237,0.25); }
+        .fr-input:disabled { opacity: 0.4; background: #0b0f19; }
+        .fr-max { font-size: 10px; color: #94a3b8; font-weight: 800; direction: ltr; }
+        .fr-btn {
+            padding: 5px 6px; border-radius: 6px; border: 1px solid #334155; background: var(--bg-dark);
+            color: #cbd5e1; font-size: 9px; font-weight: 900; cursor: pointer;
+        }
+        .fr-btn.act-abs { background: var(--btn-red); border-color: var(--btn-red); color: #fff; }
+        .fr-btn.act-skip { background: var(--btn-orange); border-color: var(--btn-orange); color: #000; }
+
+        /* نظام الصفحات */
+        .pagination-container { display: flex; justify-content: center; gap: 6px; margin: 14px 12px; flex-wrap: wrap; }
+        .page-btn { background: var(--bg-nav); border: 1px solid var(--border); color: white; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12px; transition: 0.2s; display: inline-flex; justify-content: center; align-items: center; }
+        .page-btn.active { background: var(--btn-purple); border-color: var(--btn-purple); box-shadow: 0 0 10px rgba(124, 58, 237, 0.4); }
+        .page-btn:active { transform: scale(0.9); }
+
+        /* ================= مودال الرصد السلس ================= */
+        .custom-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 4000; display: none; justify-content: center; align-items: flex-start; padding-top: 4vh; backdrop-filter: blur(5px); overflow-y: auto; }
+        .custom-modal-overlay.show { display: flex; }
+        .grade-box { background: var(--bg-dark); width: 92%; max-width: 400px; border-radius: 14px; border: 1px solid var(--border); padding: 13px; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.5); transform: scale(0.9); transition: 0.3s; margin-bottom: 20px; }
+        .custom-modal-overlay.show .grade-box { transform: scale(1); }
+
+        .gb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        .gb-title { font-size: 13px; font-weight: 900; color: #fff; }
+        .gb-close { background: transparent; border: none; color: var(--btn-red); font-size: 16px; cursor: pointer; }
+
+        .gb-body { max-height: 78vh; overflow-y: auto; padding-right: 4px; transition: padding-bottom 0.3s ease; }
+
+        .gb-student-name { text-align: center; font-size: 14px; font-weight: 900; color: #c4b5fd; margin-bottom: 6px; }
+        .gb-att-notice {
+            display: none; border-radius: 8px; padding: 7px 9px; margin-bottom: 8px;
+            font-size: 10.5px; font-weight: 800; line-height: 1.5; text-align: right;
+        }
+        .gb-att-notice.warn-abs { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; }
+        .gb-att-notice.warn-none { display: block; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; }
+        .gb-att-notice.ok-att { display: block; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+
+        .gb-date-input { width: 100%; padding: 6px; background: #0f172a; border: 1px solid var(--border); border-radius: 6px; color: #fff; font-family: 'Cairo'; text-align: center; font-weight: bold; margin-bottom: 8px; font-size: 11px; }
+
+        .gb-status-tabs { display: flex; gap: 4px; margin-bottom: 8px; background: var(--card-bg); padding: 4px; border-radius: 7px; }
+        .gb-tab { flex: 1; padding: 6px; border: none; background: transparent; color: #ffffff; border-radius: 5px; font-weight: 900; font-size: 10px; cursor: pointer; opacity: 0.6; transition: 0.2s; }
+        .gb-tab.active { opacity: 1; }
+        .gb-tab.active[data-val="tested"] { background: var(--btn-green); color: white; }
+        .gb-tab.active[data-val="absent"] { background: var(--btn-red); color: white; }
+        .gb-tab.active[data-val="skipped"] { background: var(--btn-orange); color: black; }
+
+        .gb-exam-types { display: flex; gap: 4px; margin-bottom: 8px; }
+        .gm-type-btn { flex: 1; padding: 6px; border: 1px solid var(--border); background: var(--card-bg); color: #ffffff; border-radius: 6px; font-weight: 900; font-size: 10px; cursor: pointer; }
+        .gm-type-btn.active { background: var(--btn-purple); color: white; border-color: var(--btn-purple); }
+
+        .gb-grading-area { display: flex; flex-direction: column; transition: 0.3s; }
+        .gb-title-text { font-size: 10px; color: #cbd5e1; text-align: center; margin-bottom: 5px; font-weight: 800; }
+        .gb-input-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; justify-content: center; }
+
+        .gm-input { width: 68px; background: var(--card-bg); border: 2px solid var(--border); color: #fff; text-align: center; font-size: 16px; font-weight: 900; padding: 6px; border-radius: 6px; outline: none; }
+        .gm-input:focus { border-color: var(--btn-purple); }
+        .gm-input:disabled { opacity: 0.5; cursor: not-allowed; }
+        .gm-slash { font-size: 16px; font-weight: 900; color: #ffffff; }
+        .btn-half-mark {
+            background: rgba(14, 165, 233, 0.16); border: 1px solid rgba(14, 165, 233, 0.45);
+            color: #38bdf8; border-radius: 6px; padding: 6px 8px; font-size: 11px; font-weight: 900; cursor: pointer;
+        }
+
+        .auto-next-wrap { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 8px; background: rgba(59, 130, 246, 0.15); padding: 6px; border-radius: 6px; border: 1px dashed var(--btn-blue); cursor: pointer; }
+        .auto-next-wrap input { width: 13px; height: 13px; cursor: pointer; accent-color: var(--btn-blue); }
+        .auto-next-wrap span { color: #ffffff; font-size: 10px; font-weight: 900; }
+
+        .quick-grades { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 8px; max-height: 105px; overflow-y: auto; padding: 5px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border); }
+        .qg-btn { background: var(--card-bg); border: 1px solid var(--border); color: #fff; width: 34px; height: 34px; border-radius: 6px; font-size: 13px; font-weight: 900; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .qg-btn:active { transform: scale(0.9); background: var(--btn-blue); border-color: var(--btn-blue); }
+
+        .gm-save-btn { width: 100%; background: linear-gradient(135deg, var(--btn-purple), #6d28d9); color: white; border: none; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 900; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; }
+        .gm-save-btn:disabled { background: var(--btn-gray); cursor: not-allowed; opacity: 0.5; }
+
+        /* مسح السجلات */
+        .clear-list-wrapper { max-height: 120px; overflow-y: auto; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; padding: 5px; }
+        .clear-stu-item { padding: 8px; border-bottom: 1px solid var(--border); font-size: 11px; color: #fff; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .clear-stu-item:hover, .clear-stu-item.selected { background: var(--btn-blue); }
+        .modal-error-msg { color: #ef4444; font-size: 10px; font-weight: bold; text-align: center; margin-bottom: 5px; min-height: 15px; }
+
+        /* معرض الشهادات */
+        .gallery-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 5000; display: none; flex-direction: column; }
+        .gallery-modal-overlay.show { display: flex; }
+        .gallery-header { padding: 12px; background: var(--bg-nav); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .gallery-title { color: #fff; font-size: 14px; font-weight: 900; margin: 0; }
+        .gallery-close { color: var(--btn-red); font-size: 20px; background: transparent; border: none; cursor: pointer; }
+
+        .gallery-body { flex: 1; padding: 12px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+        .cert-thumb-card { background: var(--card-bg); border: 2px solid var(--border); border-radius: 8px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+        .cert-thumb-card.active-cert { border-color: var(--btn-green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+        .cert-thumb-img { width: 100%; aspect-ratio: 1.41/1; object-fit: cover; }
+        .cert-thumb-actions { display: flex; padding: 4px; gap: 4px; background: #000; }
+        .cert-thumb-btn { flex: 1; padding: 4px; font-size: 9px; font-weight: bold; border-radius: 4px; cursor: pointer; border: none; color: white; }
+        .btn-set-active { background: var(--btn-green); }
+        .btn-del-cert { background: var(--btn-red); }
+
+        .gallery-footer { padding: 12px; background: var(--bg-nav); border-top: 1px solid var(--border); }
+        .btn-upload-new { width: 100%; background: var(--btn-blue); color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 12px; }
+
+        /* تنظيم طبقات الظهور */
+        div:where(.swal2-container).swal2-center { z-index: 9000 !important; }
+        .single-cert-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 20000 !important; display: none; flex-direction: column; justify-content: center; align-items: center; }
+        #printOverlayContainer { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #121826; z-index: 20000 !important; overflow-y: auto; overflow-x: hidden; }
+        div:where(.swal2-container).swal2-top, div:where(.swal2-container).swal2-top-end { z-index: 99999 !important; }
+
+        /* تصميم الشهادة الفردية */
+        .single-cert-box {
+            width: 95%; max-width: 800px; aspect-ratio: 1.414 / 1;
+            position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            background-size: 100% 100%; background-position: center; background-repeat: no-repeat; background-color: #fffcf5;
+        }
+        #certDraggableName { position: absolute; color: #b45309; font-weight: 900; white-space: nowrap; cursor: move; user-select: none; text-shadow: 1px 1px 2px rgba(255,255,255,0.8); transform: translate(-50%, -50%); border: 1px dashed transparent; }
+        #certDraggableName:active { border-color: rgba(0,0,0,0.3); }
+
+        .cert-controls-panel { width: 95%; max-width: 800px; background: var(--card-bg); margin-top: 10px; padding: 8px; border-radius: 8px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+        .cert-slider-row { display: flex; align-items: center; gap: 8px; color: white; font-size: 10px; font-weight: bold; }
+        .cert-slider-row input[type="range"] { flex: 1; accent-color: var(--btn-orange); }
+        .cert-btn-group { display: flex; gap: 4px; }
+        .cert-btn { flex: 1; padding: 6px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; color: white; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 10px; }
+
+        /* شريط الطباعة الجماعية وأبعاد A4 */
+        .print-toolbar { position: sticky; top: 0; background: #0f172a; padding: 10px; display: flex; justify-content: center; gap: 8px; z-index: 10; border-bottom: 2px solid #334155; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .pt-btn { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 16px; border-radius: 6px; border: none; font-weight: 900; font-size: 12px; font-family: 'Cairo', sans-serif; color: #fff; cursor: pointer; transition: 0.2s; }
+        .pt-btn:active { transform: scale(0.95); }
+        .pt-btn-print { background: #3b82f6; }
+        .pt-btn-pdf { background: #10b981; }
+        .pt-btn-close { background: #ef4444; }
+
+        #printPagesArea { display: flex; flex-direction: column; align-items: center; padding: 20px 0; width: 100%; overflow-x: hidden; }
+        .cert-page-wrapper {
+            width: 1122px; height: 793px; position: relative; background-color: #fff;
+            background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.8); flex-shrink: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0 auto;
+        }
+        .cert-name-print { position: absolute; font-weight: 900; color: #b45309; transform: translate(-50%, -50%); white-space: nowrap; text-shadow: 2px 2px 4px rgba(255,255,255,0.8); }
+
+        /* حاوية طباعة كشف الترتيب أبيض وأسود */
+        #rankingPrintSheet { display: none; }
+
+        @media print {
+            body.printing-certs > *:not(#printOverlayContainer) { display: none !important; }
+            body.printing-certs #printOverlayContainer { display: block !important; position: static !important; overflow: visible !important; background: transparent !important; padding: 0 !important; }
+            body.printing-certs .print-toolbar { display: none !important; }
+            body.printing-certs #printPagesArea { padding: 0 !important; display: block !important; }
+            body.printing-certs #printScaleWrapper { transform: scale(1) !important; gap: 0 !important; display: block !important; width: 100% !important; }
+            body.printing-certs .cert-page-wrapper { box-shadow: none !important; margin: 0 !important; width: 297mm !important; height: 210mm !important; page-break-after: always !important; }
+
+            body.printing-ranking { background: #fff !important; color: #000 !important; max-width: none !important; padding: 0 !important; box-shadow: none !important; }
+            body.printing-ranking > *:not(#rankingPrintSheet) { display: none !important; }
+            body.printing-ranking #rankingPrintSheet { display: block !important; width: 100%; padding: 10px; background: #fff !important; color: #000 !important; direction: rtl; font-family: 'Cairo', 'Times New Roman', serif; }
+            .rps-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+            .rps-header h2 { font-size: 16px; color: #000; margin: 0 0 3px 0; }
+            .rps-header p { font-size: 11px; color: #000; margin: 0; }
+            .rps-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; border: 1px solid #000; padding: 6px 8px; font-size: 11px; font-weight: 800; margin-bottom: 10px; color: #000; }
+            .rps-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            .rps-table th, .rps-table td { border: 1px solid #000; padding: 5px 6px; text-align: center; color: #000; }
+            .rps-table th { font-weight: 900; border-bottom: 2px solid #000; background: #fff !important; }
+            .rps-table td.rps-name { text-align: right; font-weight: 700; }
+            .rps-table tr { page-break-inside: avoid; }
+        }
+
+        /* السجل السري الشهري */
+        .secret-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 5000; display: none; flex-direction: column; }
+        .secret-modal-overlay.show { display: flex; }
+        .sm-header { padding: 12px; background: var(--bg-nav); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .sm-title { color: #fff; font-size: 14px; font-weight: 900; margin: 0; }
+        .sm-close { color: var(--btn-red); font-size: 20px; background: transparent; border: none; cursor: pointer; }
+        .months-tabs { display: flex; overflow-x: auto; background: var(--bg-dark); padding: 8px; gap: 6px; border-bottom: 1px solid var(--border); }
+        .month-btn { flex: 0 0 auto; background: var(--card-bg); border: 1px solid var(--border); color: #ffffff; padding: 6px 12px; border-radius: 15px; font-size: 11px; font-weight: 900; cursor: pointer; }
+        .month-btn.active { background: var(--btn-blue); color: #fff; border-color: var(--btn-blue); }
+
+        .sm-body { flex: 1; padding: 15px; padding-bottom: 120px !important; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; width: 100%; }
+        .report-paper { background: #ffffff; width: 100%; max-width: 600px; min-height: 400px; border-radius: 10px; padding: 15px; color: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .rp-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; font-weight: 900; margin-top: 15px; }
+        .rp-table th, .rp-table td { border: 1px solid #000; padding: 6px; }
+        .rp-table th { background: #f1f5f9; }
+        .sm-footer-actions { width: 100%; max-width: 600px; display: flex; gap: 6px; margin-top: 15px; margin-bottom: 20px; }
+        .sm-footer-actions button { flex: 1; padding: 8px; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; color: white; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 11px; }
+
+        /* شريط التنقل السفلي */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px;
+            background-color: var(--bg-nav); display: flex; justify-content: space-around; align-items: center;
+            height: 65px; border-top: 1px solid rgba(255,255,255,0.05); z-index: 9999; box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); cursor: pointer; text-decoration: none; transition: 0.2s; flex: 1; }
+        .nav-item i { font-size: 18px; } .nav-item span { font-size: 10px; font-weight: 700; }
+        .nav-item.active { color: var(--btn-purple); }
+    </style>
+</head>
+<body>
+
+    <!-- الكاش الفوري السريع -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const currentCenterId = sessionStorage.getItem("activeCenterId");
+            if (!currentCenterId) return;
+
+            const d = new Date();
+            const todayIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const activeDateInp = document.getElementById("activeExamDate");
+            if (activeDateInp && !activeDateInp.value) activeDateInp.value = todayIso;
+
+            const cachedAuth = localStorage.getItem('classy_auth_' + currentCenterId);
+            if(cachedAuth) {
+                const data = JSON.parse(cachedAuth);
+                if(data.teacher_name) {
+                    window.globalTeacherName = data.teacher_name;
+                    document.getElementById("headerTeacherName").innerHTML = `<span class="page-icon"><i class="fa-solid fa-chart-simple"></i></span> ${data.teacher_name}`;
+                }
+                if(data.teacher_photo) document.getElementById("headerTeacherPhoto").src = data.teacher_photo;
+                window.globalTeacherPhone = data.teacher_phone || data.support_phone || data.phone || "";
+                if(data.cert_gallery && Array.isArray(data.cert_gallery)) {
+                    window.certGallery = data.cert_gallery;
+                    let active = data.cert_gallery.find(c => c.isActive);
+                    if(active) window.activeCertUrl = active.url;
+                    else if(data.cert_gallery.length > 0) window.activeCertUrl = data.cert_gallery[0].url;
+                }
+                if(data.cert_name_config) window.certLayoutConfig = data.cert_name_config;
+                const certArea = document.getElementById('certCaptureArea');
+                if (certArea && window.activeCertUrl) certArea.style.backgroundImage = `url('${window.activeCertUrl}')`;
+            }
+
+            const cachedGroups = localStorage.getItem('classy_groups_' + currentCenterId);
+            if(cachedGroups) {
+                window.allGroupsData = JSON.parse(cachedGroups);
+                const groupFilter = document.getElementById("groupFilter");
+                if (groupFilter) {
+                    groupFilter.innerHTML = '<option value="">كل المجموعات</option>';
+                    window.allGroupsData.forEach(g => {
+                        let gName = g.group_name || g.name;
+                        groupFilter.innerHTML += `<option value="${g.id}">${gName}</option>`;
+                    });
+                }
+            }
+
+            const cachedStudents = localStorage.getItem('classy_students_' + currentCenterId);
+            if(cachedStudents) {
+                window.allStudentsData = JSON.parse(cachedStudents);
+                setTimeout(() => { if(typeof window.renderStudents === 'function') window.renderStudents(); }, 20);
+            }
+        });
+    </script>
+
+    <!-- الهيدر -->
+    <header class="top-header">
+        <div class="header-right">
+            <button class="menu-btn" onclick="window.location.href='dashboard.html'"><i class="fa-solid fa-arrow-right"></i></button>
+            <div class="profile-wrapper">
+                <div style="position: relative; display: inline-block;">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="profile-pic" id="headerTeacherPhoto">
+                    <div class="net-status" id="networkStatus"></div>
+                </div>
+            </div>
+            <div class="profile-info">
+                <h1 id="headerTeacherName"><span class="page-icon"><i class="fa-solid fa-chart-simple"></i></span> إدارة الدرجات</h1>
+                <p id="headerCenterName">رصد فوري وإحصائيات وشهادات</p>
+            </div>
+        </div>
+        <div class="header-left">
+            <button class="mode-toggle-btn" id="btnFastTableToggle" onclick="window.toggleFastTableMode()" title="التبديل للرصد الجدولي السريع">
+                <i class="fa-solid fa-table-list"></i> رصد سريع
+            </button>
+        </div>
+    </header>
+
+    <!-- أزرار الشرف والمتعثرين والشهادات -->
+    <div class="header-actions-row">
+        <button class="honor-board-btn" onclick="window.openHonorBoard()"><i class="fa-solid fa-trophy"></i> لوحة الشرف</button>
+        <button class="fail-radar-btn" onclick="window.openFailingRadar()"><i class="fa-solid fa-triangle-exclamation"></i> المتعثرين (<span id="topFailCount">0</span>)</button>
+        <button class="settings-cert-btn" onclick="openCertManager()"><i class="fa-solid fa-image"></i> الشهادات</button>
+    </div>
+
+    <input type="file" id="certImageUploader" accept="image/*" style="display:none;" onchange="handleCertUpload(event)">
+
+    <!-- شريط جلسة الامتحان النشطة -->
+    <div class="session-bar-card">
+        <div class="session-bar-head">
+            <span class="session-bar-title"><i class="fa-solid fa-file-signature"></i> جلسة الامتحان النشطة</span>
+            <button class="btn-prev-exams" onclick="window.openPreviousExamsModal()">
+                <i class="fa-solid fa-clock-rotate-left"></i> الامتحانات السابقة
+            </button>
+        </div>
+        <div class="session-controls-grid">
+            <div class="session-field">
+                <label>تاريخ الامتحان</label>
+                <input type="date" id="activeExamDate" class="form-input" onchange="window.onActiveExamChanged()">
+            </div>
+            <div class="session-field">
+                <label>نوع الامتحان</label>
+                <select id="activeExamType" class="form-input" onchange="window.onActiveExamChanged()">
+                    <option value="درس">درس</option>
+                    <option value="وحدة">وحدة</option>
+                    <option value="شامل">شامل</option>
+                </select>
+            </div>
+            <div class="session-field">
+                <label>العظمى</label>
+                <input type="number" id="activeExamMax" class="form-input" value="20" min="1" step="0.5" onchange="window.onActiveExamChanged()" style="text-align:center;">
+            </div>
+        </div>
+        <div class="session-date-label" id="activeExamDateLabel">جاري تحميل تاريخ الامتحان...</div>
+    </div>
+
+    <!-- الفلاتر والبحث والترتيب -->
+    <div class="filters-card">
+        <div class="status-pills-nav">
+            <button class="st-pill active" id="sp-all" onclick="window.setStatusFilter('all')">الكل <span class="pcnt" id="sc-all">0</span></button>
+            <button class="st-pill" id="sp-ungraded" onclick="window.setStatusFilter('ungraded')">غير مرصود <span class="pcnt" id="sc-ungraded">0</span></button>
+            <button class="st-pill" id="sp-tested" onclick="window.setStatusFilter('tested')">أدى الامتحان <span class="pcnt" id="sc-tested">0</span></button>
+            <button class="st-pill" id="sp-absent" onclick="window.setStatusFilter('absent')">غاب امتحان <span class="pcnt" id="sc-absent">0</span></button>
+            <button class="st-pill" id="sp-failing" onclick="window.setStatusFilter('failing')">متعثر &lt;50% <span class="pcnt" id="sc-failing">0</span></button>
+        </div>
+
+        <div style="display: flex; gap: 6px;">
+            <div style="position: relative; flex: 1.5;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 11px;"></i>
+                <input type="text" id="searchInput" class="form-input" placeholder="بحث باسم طالب أو كود..." oninput="resetPageAndRender()">
+            </div>
+            <div style="flex: 1;">
+                <select id="groupFilter" class="form-input" onchange="resetPageAndRender()"><option value="">كل المجموعات</option></select>
+            </div>
+        </div>
+
+        <div class="filters-bottom-row">
+            <select id="sortSelect" class="form-input" onchange="resetPageAndRender()">
+                <option value="default">ترتيب: الافتراضي</option>
+                <option value="name">ترتيب: أبجدي (أ - ي)</option>
+                <option value="code">ترتيب: بالكود</option>
+                <option value="high">ترتيب: الأعلى درجة أولاً</option>
+                <option value="low">ترتيب: الأقل درجة أولاً</option>
+                <option value="ungraded_first">ترتيب: غير المرصودين أولاً</option>
+            </select>
+            <button class="clear-records-btn" onclick="openClearHistoryModal()">
+                <i class="fa-solid fa-calendar-xmark"></i> مسح سجلات
+            </button>
+        </div>
+    </div>
+
+    <!-- مؤشر الإنجاز وإحصائيات الامتحان -->
+    <div class="progress-card">
+        <div class="progress-header">
+            <span style="color:#ffffff;"><i class="fa-solid fa-chart-pie"></i> إنجاز الرصد:</span>
+            <span id="progressTextRatio" style="color:#fff;">0 من 0 (0%)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressBarFill"></div></div>
+
+        <div class="exam-stats-mini-grid">
+            <div class="esm-box"><div class="esm-val" id="statAvgPct" style="color:#34d399;">--</div><div class="esm-lbl">المتوسط</div></div>
+            <div class="esm-box"><div class="esm-val" id="statHighScore" style="color:#fbbf24; direction:ltr;">--</div><div class="esm-lbl">أعلى درجة</div></div>
+            <div class="esm-box"><div class="esm-val" id="statLowScore" style="color:#f87171; direction:ltr;">--</div><div class="esm-lbl">أقل درجة</div></div>
+            <div class="esm-box"><div class="esm-val" id="statPassRate" style="color:#38bdf8;">--</div><div class="esm-lbl">نسبة النجاح</div></div>
+        </div>
+
+        <div class="progress-actions-row">
+            <button class="bulk-grade-btn" onclick="bulkGradeRemaining()">
+                <i class="fa-solid fa-bolt"></i> رصد جماعي للمتبقي (<span id="progressRemaining">0</span>)
+            </button>
+            <button class="print-rank-btn" onclick="window.printExamRankingSheet()">
+                <i class="fa-solid fa-print"></i> طباعة كشف الترتيب
+            </button>
+        </div>
+    </div>
+
+    <!-- قائمة الطلاب (وضع الكروت أو الجدول السريع) -->
+    <div class="students-list" id="studentsListContainer"></div>
+    <div class="pagination-container" id="paginationContainer"></div>
+
+    <!-- ================= مودال الرصد المطور ================= -->
+    <div class="custom-modal-overlay" id="gradeModalOverlay">
+        <div class="grade-box">
+            <div class="gb-header">
+                <h3 class="gb-title"><i class="fa-solid fa-pen-to-square"></i> رصد تقييم الطالب</h3>
+                <button class="gb-close" onclick="closeGradeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="gb-body">
+                <div class="gb-student-name" id="gmStudentName">اسم الطالب</div>
+                <input type="hidden" id="gmStudentBarcode">
+
+                <div class="gb-att-notice" id="gmAttNotice"></div>
+
+                <div class="gb-date-wrap">
+                    <input type="date" id="gmDateInput" class="gb-date-input" onchange="window.verifyAttendanceForGrading()">
+                </div>
+
+                <div class="gb-status-tabs">
+                    <button class="gb-tab active" data-val="tested" onclick="setStudentStatus('tested', this)">أدى الاختبار</button>
+                    <button class="gb-tab" data-val="absent" onclick="setStudentStatus('absent', this)">غائب (0%)</button>
+                    <button class="gb-tab" data-val="skipped" onclick="setStudentStatus('skipped', this)">إعفاء / تخطي</button>
+                </div>
+
+                <div id="gradingArea" class="gb-grading-area">
+                    <div class="gb-exam-types">
+                        <button class="gm-type-btn active" onclick="setExamType('درس', this)">درس</button>
+                        <button class="gm-type-btn" onclick="setExamType('وحدة', this)">وحدة</button>
+                        <button class="gm-type-btn" onclick="setExamType('شامل', this)">شامل</button>
+                    </div>
+
+                    <div class="gb-title-text">أدخل الدرجة (يدعم أنصاف الدرجات مثل 18.5)</div>
+                    <div class="gb-input-row">
+                        <input type="number" step="0.5" min="1" id="gmMaxGrade" class="gm-input" value="20" oninput="generateQuickButtons()" placeholder="العظمى" onfocus="window.handleKeyboardScroll(this)" onblur="window.resetKeyboardScroll()">
+                        <span class="gm-slash">/</span>
+                        <input type="number" step="0.5" min="0" id="gmGradeValue" class="gm-input" placeholder="الدرجة" style="border-color: var(--btn-purple);" onfocus="window.handleKeyboardScroll(this)" onblur="window.resetKeyboardScroll()">
+                        <button type="button" class="btn-half-mark" onclick="window.addHalfMark()" title="إضافة نصف درجة">+0.5</button>
+                    </div>
+
+                    <label class="auto-next-wrap">
+                        <input type="checkbox" id="autoNextCheckbox" checked>
+                        <span>الزر الطائر (حفظ وانتقال تلقائي للطالب التالي)</span>
+                    </label>
+
+                    <div class="quick-grades" id="quickGradesContainer"></div>
+                </div>
+
+                <button class="gm-save-btn" id="saveGradeBtn" onclick="saveGradeAndNext()">حفظ الدرجة والانتقال <i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الطباعة المجمعة للشهادات -->
+    <div id="printOverlayContainer">
+        <div class="print-toolbar">
+            <button class="pt-btn pt-btn-print" onclick="window.executeSystemPrint()"><i class="fa-solid fa-print"></i> طباعة الآن</button>
+            <button class="pt-btn pt-btn-pdf" onclick="window.executePDFDownload()"><i class="fa-solid fa-file-pdf"></i> تحميل PDF</button>
+            <button class="pt-btn pt-btn-close" onclick="window.closePrintOverlay()"><i class="fa-solid fa-xmark"></i> رجوع وإغلاق</button>
+        </div>
+        <div id="printPagesArea"></div>
+    </div>
+
+    <!-- حاوية طباعة كشف الترتيب الورقي A4 أبيض وأسود -->
+    <div id="rankingPrintSheet"></div>
+
+    <!-- معرض الشهادات -->
+    <div class="gallery-modal-overlay" id="galleryModalOverlay">
+        <div style="background:var(--bg-dark); width:95%; max-width:400px; margin:auto; border-radius:12px; border:1px solid var(--border); display:flex; flex-direction:column; max-height:80vh;">
+            <div class="gallery-header">
+                <h3 class="gallery-title"><i class="fa-solid fa-images"></i> إدارة الشهادات</h3>
+                <button class="gallery-close" onclick="closeCertManager()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="gallery-body" id="galleryContainer"></div>
+            <div class="gallery-footer"><button class="btn-upload-new" onclick="document.getElementById('certImageUploader').click()"><i class="fa-solid fa-cloud-arrow-up"></i> رفع شهادة جديدة</button></div>
+        </div>
+    </div>
+
+    <!-- الشهادة الفردية -->
+    <div class="single-cert-overlay" id="singleCertModal">
+        <button onclick="closeExamCertificate()" data-html2canvas-ignore="true" style="position:absolute; top:35px; left:25px; background-color:#ef4444; color:#fff; border:3px solid #fff; border-radius:50%; width:42px; height:42px; font-size:22px; cursor:pointer; z-index:1000000; box-shadow:0 4px 10px rgba(0,0,0,0.6); display:flex; justify-content:center; align-items:center;"><i class="fa-solid fa-xmark"></i></button>
+        <div class="single-cert-box" id="certCaptureArea" style="background-image: url('https://www.transparenttextures.com/patterns/old-wall.png');"><div id="certDraggableName" style="left: 50%; top: 50%; font-size: 30px;">اسم الطالب</div></div>
+        <div class="cert-controls-panel" data-html2canvas-ignore="true">
+            <div class="cert-slider-row"><span>حجم الخط:</span><input type="range" id="fontSizeSlider" min="10" max="150" value="30" oninput="updateCertFontSize(this.value)"><button onclick="saveCertLayout()" style="background:var(--btn-orange); border:none; color:#000; padding:5px 10px; border-radius:5px; font-weight:bold; cursor:pointer; font-size:11px;">حفظ الأبعاد</button></div>
+            <div class="cert-btn-group"><button class="cert-btn" style="background:#3b82f6;" onclick="downloadCertImage()"><i class="fa-solid fa-download"></i> كصورة</button><button class="cert-btn" style="background:#25D366;" onclick="sendCertWhatsApp()"><i class="fa-brands fa-whatsapp"></i> إرسال</button></div>
+        </div>
+    </div>
+
+    <!-- السجل السري الشهري -->
+    <div class="secret-modal-overlay" id="secretRecordModal">
+        <div class="sm-header"><h3 class="sm-title"><i class="fa-solid fa-lock"></i> السجل السري لدرجات الطالب</h3><button class="sm-close" onclick="closeSecretModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="months-tabs" id="srMonthsTabs"></div>
+        <div class="sm-body">
+            <div class="report-paper" id="reportPaperContent">
+                <div style="font-weight:bold; font-size:14px; margin-bottom:10px; text-align:center; border-bottom:2px solid #000; padding-bottom:5px;">سجل تقييم الطالب: <span id="rpStudentName" style="color:var(--btn-blue);">...</span></div>
+                <div id="rpMonthTitle" style="text-align:center; font-weight:bold; margin-bottom:10px;"></div>
+                <table class="rp-table"><thead><tr><th>التاريخ</th><th>النوع</th><th>الحالة</th><th>الدرجة</th></tr></thead><tbody id="rpTableBody"></tbody></table>
+            </div>
+            <div class="sm-footer-actions"><button style="background:#3b82f6;" onclick="downloadSecretRecordAsImage()"><i class="fa-solid fa-download"></i> كصورة</button><button style="background:#ef4444;" onclick="printSecretRecord()"><i class="fa-solid fa-file-pdf"></i> طباعة / PDF</button><button style="background:#25D366;" onclick="sendSecretRecordWhatsApp()"><i class="fa-brands fa-whatsapp"></i> واتساب</button></div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-house"></i><span>الرئيسية</span></a>
+        <a href="groups.html" class="nav-item"><i class="fa-solid fa-layer-group"></i><span>الصفوف</span></a>
+        <a href="students.html" class="nav-item"><i class="fa-solid fa-users"></i><span>الطلاب</span></a>
+        <a href="grades.html" class="nav-item active"><i class="fa-solid fa-graduation-cap"></i><span>الدرجات</span></a>
+        <a href="behavior.html" class="nav-item"><i class="fa-solid fa-star"></i><span>السلوك</span></a>
+        <a href="financial.html" class="nav-item"><i class="fa-solid fa-money-bill-wave"></i><span>المالية</span></a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, updateDoc, collection, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCPFOwLEjtPWl89wZTbAqQoNVUmIVTkzEI", authDomain: "smart-center-saas-53d3e.firebaseapp.com", projectId: "smart-center-saas-53d3e",
+            storageBucket: "smart-center-saas-53d3e.firebasestorage.app", messagingSenderId: "59706619521", appId: "1:59706619521:web:aba7722ddf2073fceebf80"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        enableIndexedDbPersistence(db).catch(err => console.log("Offline Error:", err.code));
+
+        const currentCenterId = sessionStorage.getItem("activeCenterId");
+
+        window.allStudentsData = window.allStudentsData || [];
+        window.allGroupsData = window.allGroupsData || [];
+        window.currentFilteredStudents = [];
+        window.currentBaseStudents = [];
+        window.activeStatusFilter = 'all';
+        window.isFastTableMode = false;
+        let currentPage = 1;
+        const itemsPerPage = 25;
+
+        window.selectedExamType = 'درس';
+        window.selectedStudentStatus = 'tested';
+        window.currentOpenedStudentData = null;
+        window.currentCertData = null;
+        window.eliteStudentsForPrint = [];
+        window.certGallery = window.certGallery || [];
+        window.activeCertUrl = window.activeCertUrl || 'https://www.transparenttextures.com/patterns/old-wall.png';
+        window.certLayoutConfig = window.certLayoutConfig || { x: 50, y: 50, size: 30 };
+        window.globalTeacherName = window.globalTeacherName || "الأستاذ يحيى علي الزيادي";
+        window.globalTeacherPhone = window.globalTeacherPhone || "";
+        window.modalAllowUnrecordedOverride = false;
+
+        const getTodayFormatted = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+
+        window.formatDateToArabic = function(dateStr) {
+            if (!dateStr) return '';
+            const parts = String(dateStr).split('-');
+            let d = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+        };
+
+        function isAbsenceAtt(att) {
+            return att === 'absent' || att === 'excused';
+        }
+
+        function getActiveExamDate() {
+            const el = document.getElementById('activeExamDate');
+            if (el && el.value) return el.value;
+            const today = getTodayFormatted();
+            if (el) el.value = today;
+            return today;
+        }
+
+        function getActiveExamType() {
+            return document.getElementById('activeExamType')?.value || 'درس';
+        }
+
+        function getActiveExamMax() {
+            const v = Number(document.getElementById('activeExamMax')?.value);
+            return v > 0 ? v : 20;
+        }
+
+        function getAttendanceRecordOnDate(student, isoDate) {
+            const arDate = window.formatDateToArabic(isoDate);
+            return (student.history || []).find(h => h && (h.iso_date === isoDate || h.date === arDate || h.date === isoDate)) || null;
+        }
+
+        function getGradeRecordOnDate(student, isoDate) {
+            const arDate = window.formatDateToArabic(isoDate);
+            return (student.grades || []).find(g => g && (g.iso_date === isoDate || g.date === arDate || g.date === isoDate)) || null;
+        }
+
+        function updateActiveExamDateLabel() {
+            const lbl = document.getElementById('activeExamDateLabel');
+            if (!lbl) return;
+            const iso = getActiveExamDate();
+            lbl.innerHTML = `<i class="fa-regular fa-calendar-check"></i> ${window.formatDateToArabic(iso)} — (${getActiveExamType()} من ${getActiveExamMax()})`;
+        }
+
+        window.onActiveExamChanged = function() {
+            window.selectedExamType = getActiveExamType();
+            updateActiveExamDateLabel();
+            currentPage = 1;
+            window.renderStudents();
+        };
+
+        window.toggleFastTableMode = function() {
+            window.isFastTableMode = !window.isFastTableMode;
+            const btn = document.getElementById('btnFastTableToggle');
+            if (btn) {
+                btn.classList.toggle('active', window.isFastTableMode);
+                btn.innerHTML = window.isFastTableMode
+                    ? '<i class="fa-solid fa-id-card"></i> عرض الكروت'
+                    : '<i class="fa-solid fa-table-list"></i> رصد سريع';
+            }
+            window.renderStudents();
+        };
+
+        window.setStatusFilter = function(st) {
+            window.activeStatusFilter = st;
+            document.querySelectorAll('.st-pill').forEach(p => p.classList.remove('active'));
+            document.getElementById('sp-' + st)?.classList.add('active');
+            currentPage = 1;
+            window.renderStudents();
+        };
+
+        // ================= التمرير لصد لوحة المفاتيح =================
+        window.handleKeyboardScroll = function() {
+            const gbBody = document.querySelector('.gb-body');
+            if(gbBody) {
+                gbBody.style.paddingBottom = '320px';
+                setTimeout(() => { gbBody.scrollTop = gbBody.scrollHeight; }, 100);
+                setTimeout(() => { gbBody.scrollTop = gbBody.scrollHeight; }, 350);
+            }
+        };
+        window.resetKeyboardScroll = function() {
+            const gbBody = document.querySelector('.gb-body');
+            if(gbBody) gbBody.style.paddingBottom = '0px';
+        };
+
+        function checkNetworkStatus() {
+            const statusDot = document.getElementById('networkStatus');
+            if(statusDot) {
+                statusDot.style.backgroundColor = navigator.onLine ? 'var(--btn-green)' : 'var(--btn-red)';
+            }
+        }
+        window.addEventListener('online', checkNetworkStatus);
+        window.addEventListener('offline', checkNetworkStatus);
+        checkNetworkStatus();
+
+        onSnapshot(doc(db, "centers_auth", currentCenterId), (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                localStorage.setItem('classy_auth_' + currentCenterId, JSON.stringify(data));
+                if(data.teacher_name) {
+                    window.globalTeacherName = data.teacher_name;
+                    document.getElementById("headerTeacherName").innerHTML = `<span class="page-icon"><i class="fa-solid fa-chart-simple"></i></span> ${data.teacher_name}`;
+                }
+                if(data.teacher_photo) document.getElementById("headerTeacherPhoto").src = data.teacher_photo;
+                window.globalTeacherPhone = data.teacher_phone || data.support_phone || data.phone || "";
+                if(data.cert_gallery && Array.isArray(data.cert_gallery)) {
+                    window.certGallery = data.cert_gallery;
+                    let active = data.cert_gallery.find(c => c.isActive);
+                    if(active) window.activeCertUrl = active.url;
+                    else if(data.cert_gallery.length > 0) window.activeCertUrl = data.cert_gallery[0].url;
+                }
+                if(data.cert_name_config) window.certLayoutConfig = data.cert_name_config;
+                const certArea = document.getElementById('certCaptureArea');
+                if (certArea) certArea.style.backgroundImage = `url('${window.activeCertUrl}')`;
+            }
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "groups"), (snap) => {
+            window.allGroupsData = [];
+            const groupFilter = document.getElementById("groupFilter");
+            const prevVal = groupFilter ? groupFilter.value : "";
+            if(groupFilter) groupFilter.innerHTML = '<option value="">كل المجموعات</option>';
+            snap.forEach(d => {
+                const data = d.data();
+                window.allGroupsData.push({ id: d.id, name: data.group_name, group_name: data.group_name });
+                if(groupFilter) groupFilter.innerHTML += `<option value="${d.id}">${data.group_name}</option>`;
+            });
+            if(groupFilter) groupFilter.value = prevVal;
+            localStorage.setItem('classy_groups_' + currentCenterId, JSON.stringify(window.allGroupsData));
+            window.renderStudents();
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "students"), (snap) => {
+            window.allStudentsData = [];
+            snap.forEach(d => {
+                let sData = d.data();
+                sData.grades = Array.isArray(sData.grades) ? sData.grades : [];
+                window.allStudentsData.push({ id: d.id, ...sData });
+            });
+            localStorage.setItem('classy_students_' + currentCenterId, JSON.stringify(window.allStudentsData));
+            window.renderStudents();
+        });
+
+        // ================= سجل الامتحانات السابقة =================
+        window.openPreviousExamsModal = function() {
+            const activeGrp = document.getElementById("groupFilter")?.value || "";
+            const targetStudents = window.allStudentsData.filter(s => !s.is_suspended && (!activeGrp || s.group_id === activeGrp));
+            const examsMap = {};
+
+            targetStudents.forEach(s => {
+                (s.grades || []).forEach(g => {
+                    if (!g || !g.iso_date) return;
+                    const key = g.iso_date;
+                    if (!examsMap[key]) {
+                        examsMap[key] = { iso: key, date: g.date || window.formatDateToArabic(key), type: g.type || 'درس', max: Number(g.max) || 20, tested: 0, absent: 0, sumPct: 0 };
+                    }
+                    if (g.status === 'tested' && Number(g.max) > 0) {
+                        examsMap[key].tested++;
+                        examsMap[key].sumPct += (Number(g.grade) / Number(g.max)) * 100;
+                        examsMap[key].max = Number(g.max);
+                        if (g.type) examsMap[key].type = g.type;
+                    } else if (g.status === 'absent') {
+                        examsMap[key].absent++;
+                    }
+                });
+            });
+
+            const list = Object.values(examsMap).sort((a, b) => b.iso.localeCompare(a.iso));
+            const curIso = getActiveExamDate();
+
+            const html = list.length === 0
+                ? '<div style="text-align:center; padding:18px; color:#94a3b8; font-size:12px;">لا توجد امتحانات سابقة مسجلة لهذه القائمة بعد.</div>'
+                : `<div style="max-height:55vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px; text-align:right;">` + list.map(ex => {
+                    const avg = ex.tested > 0 ? Math.round(ex.sumPct / ex.tested) + '%' : '--';
+                    return `
+                        <div onclick="window.selectPreviousExam('${ex.iso}', '${ex.type}', ${ex.max})" style="background:#0f172a; border:1px solid ${ex.iso === curIso ? '#8b5cf6' : '#334155'}; border-radius:8px; padding:9px 10px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <div>
+                                <div style="color:#fff; font-size:12px; font-weight:900;">${ex.date}</div>
+                                <div style="color:#fbbf24; font-size:10px; font-weight:800;">امتحان ${ex.type} (من ${ex.max}) • متوسط: ${avg}</div>
+                            </div>
+                            <div style="display:flex; gap:4px; font-size:10px; font-weight:900; flex-shrink:0;">
+                                <span style="background:rgba(16,185,129,0.16); color:#34d399; padding:2px 6px; border-radius:5px;">✔ ${ex.tested}</span>
+                                <span style="background:rgba(239,68,68,0.16); color:#f87171; padding:2px 6px; border-radius:5px;">✖ ${ex.absent}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('') + `</div>`;
+
+            Swal.fire({ title: '📅 سجل الامتحانات السابقة', html, confirmButtonText: 'إغلاق', confirmButtonColor: '#475569' });
+        };
+
+        window.selectPreviousExam = function(iso, type, max) {
+            Swal.close();
+            document.getElementById('activeExamDate').value = iso;
+            const typeSel = document.getElementById('activeExamType');
+            if (typeSel && ['درس', 'وحدة', 'شامل'].includes(type)) typeSel.value = type;
+            document.getElementById('activeExamMax').value = max || 20;
+            window.onActiveExamChanged();
+            Swal.fire({ toast: true, position: 'top', icon: 'info', title: `تم فتح امتحان ${window.formatDateToArabic(iso)}`, timer: 1600, showConfirmButton: false });
+        };
+
+        // ================= رادار المتعثرين (< 50% أو غاب امتحان) =================
+        window.openFailingRadar = function() {
+            const iso = getActiveExamDate();
+            const grpVal = document.getElementById("groupFilter")?.value || "";
+            const gOpts = '<option value="">كل المجموعات</option>' + window.allGroupsData.map(g => `<option value="${g.id}" ${g.id === grpVal ? 'selected' : ''}>${g.name}</option>`).join('');
+
+            Swal.fire({
+                title: '⚠️ رادار المتعثرين (< 50% أو غياب)',
+                html: `
+                    <div style="text-align:right; font-family:'Cairo';">
+                        <div style="display:flex; gap:5px; margin-bottom:8px;">
+                            <select id="frGroupFilter" class="form-input" onchange="window.renderFailingRadarList()" style="flex:1;">${gOpts}</select>
+                            <input type="date" id="frDateFilter" class="form-input" value="${iso}" onchange="window.renderFailingRadarList()" style="flex:1;">
+                        </div>
+                        <div id="failingRadarList" style="max-height:46vh; overflow-y:auto;"></div>
+                        <button onclick="window.copyFailingPhones()" style="width:100%; margin-top:8px; background:#ef4444; color:#fff; border:none; padding:8px; border-radius:7px; font-weight:900; font-size:11px; cursor:pointer;">
+                            <i class="fa-solid fa-copy"></i> نسخ أرقام أولياء أمور المتعثرين
+                        </button>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                didOpen: () => window.renderFailingRadarList()
+            });
+        };
+
+        window.currentFailingList = [];
+        window.renderFailingRadarList = function() {
+            const grp = document.getElementById('frGroupFilter')?.value || '';
+            const iso = document.getElementById('frDateFilter')?.value || getActiveExamDate();
+            const box = document.getElementById('failingRadarList');
+            if (!box) return;
+
+            const list = [];
+            window.allStudentsData.filter(s => !s.is_suspended && (!grp || s.group_id === grp)).forEach(s => {
+                const rec = getGradeRecordOnDate(s, iso);
+                if (!rec) return;
+                if (rec.status === 'absent') {
+                    list.push({ s, rec, pct: 0, label: 'غاب امتحان (0%)' });
+                } else if (rec.status === 'tested' && Number(rec.max) > 0) {
+                    const pct = Math.round((Number(rec.grade) / Number(rec.max)) * 100);
+                    if (pct < 50) list.push({ s, rec, pct, label: `${rec.grade}/${rec.max} (${pct}%)` });
+                }
+            });
+
+            list.sort((a, b) => a.pct - b.pct);
+            window.currentFailingList = list;
+
+            if (list.length === 0) {
+                box.innerHTML = '<div style="text-align:center; color:#34d399; padding:18px; font-size:12px; font-weight:800;">ممتاز! لا يوجد متعثرين أو غائبين عن الامتحان في هذا التاريخ 🎉</div>';
+                return;
+            }
+
+            box.innerHTML = list.map(item => `
+                <div style="background:#0f172a; border:1px solid rgba(239,68,68,0.35); border-radius:8px; padding:8px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <div>
+                        <div style="color:#fff; font-size:12px; font-weight:900;">${item.s.student_name}</div>
+                        <div style="color:#fca5a5; font-size:10px; font-weight:800;">${item.s.group_name || ''} • ${item.label}</div>
+                    </div>
+                    <button onclick="window.sendExamWhatsApp('${item.s.barcode}', '${iso}')" style="background:#25D366; color:#fff; border:none; padding:6px 10px; border-radius:6px; font-size:10px; font-weight:900; cursor:pointer; flex-shrink:0;">
+                        <i class="fa-brands fa-whatsapp"></i> تنبيه
+                    </button>
+                </div>
+            `).join('');
+        };
+
+        window.copyFailingPhones = function() {
+            const phones = (window.currentFailingList || []).map(x => (x.s.parent_phone || x.s.phone || '').trim()).filter(Boolean);
+            if (!phones.length) {
+                Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'لا توجد أرقام مسجلة للنسخ', timer: 1800, showConfirmButton: false });
+                return;
+            }
+            navigator.clipboard.writeText(phones.join('\n')).then(() => {
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم نسخ ${phones.length} رقم بنجاح 📋`, timer: 1600, showConfirmButton: false });
+            });
+        };
+
+        // ================= إرسال درجة الامتحان على واتساب بضغطة =================
+        window.sendExamWhatsApp = function(barcode, customIsoDate = null) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if (!s) return;
+            const phone = (s.parent_phone || s.phone || '').trim();
+            if (!phone) {
+                Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'لا يوجد رقم ولي أمر مسجل لهذا الطالب!', timer: 2000, showConfirmButton: false });
+                return;
+            }
+            const iso = customIsoDate || getActiveExamDate();
+            const rec = getGradeRecordOnDate(s, iso);
+            const arDate = window.formatDateToArabic(iso);
+            const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+            const repLink = `${basePath}/report.html?code=${s.barcode}&c=${currentCenterId}`;
+            const contactLine = window.globalTeacherPhone ? `\nللتواصل: ${window.globalTeacherPhone}` : '';
+
+            let msg = '';
+            if (!rec) {
+                msg = `مرحباً ولي أمر الطالب/ة: *${s.student_name}*\nيمكنكم متابعة سجل درجات الطالب المحدث من الرابط:\n${repLink}\n\nمع تحيات: ${window.globalTeacherName}${contactLine}`;
+            } else if (rec.status === 'absent') {
+                msg = `⚠️ *تنبيه غياب عن الامتحان*\n\nالسيد ولي أمر الطالب/ة: *${s.student_name}*\nنحيط سيادتكم علماً بأن الطالب تغيّب عن امتحان (${rec.type || 'درس'}) يوم ${arDate} وتم احتساب الدرجة *0%* لعدم الحضور.\nبرجاء المتابعة معنا حرصاً على مستواه.\nرابط التقرير:\n${repLink}\n\n${window.globalTeacherName}${contactLine}`;
+            } else if (rec.status === 'skipped') {
+                msg = `السيد ولي أمر الطالب/ة: *${s.student_name}*\nتم تسجيل إعفاء للطالب من امتحان (${rec.type || 'درس'}) يوم ${arDate}.\n\n${window.globalTeacherName}${contactLine}`;
+            } else {
+                const pct = Number(rec.max) > 0 ? Math.round((Number(rec.grade) / Number(rec.max)) * 100) : 0;
+                const evalTxt = pct >= 90 ? '🌟 مستوى ممتاز جداً، نبارك لكم!' : (pct >= 75 ? '👍 مستوى جيد جداً' : (pct >= 50 ? '📌 مستوى متوسط ويحتاج مراجعة أكثر' : '⚠️ مستوى ضعيف ويحتاج متابعة عاجلة ومراجعة الدروس'));
+                msg = `📝 *نتيجة امتحان الطالب/ة:* *${s.student_name}*\n📅 التاريخ: ${arDate}\n📚 نوع الامتحان: ${rec.type || 'درس'}\n🎯 الدرجة: *${rec.grade} / ${rec.max}* (${pct}%)\n${evalTxt}\n\nرابط التقرير الشامل:\n${repLink}\n\nمع تحيات: ${window.globalTeacherName}${contactLine}`;
+            }
+            window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        // ================= طباعة كشف ترتيب المجموعة A4 أبيض وأسود =================
+        window.printExamRankingSheet = function() {
+            const iso = getActiveExamDate();
+            const arDate = window.formatDateToArabic(iso);
+            const grpId = document.getElementById('groupFilter')?.value || '';
+            const grpObj = window.allGroupsData.find(g => g.id === grpId);
+            const grpLabel = grpObj ? grpObj.name : 'جميع المجموعات';
+
+            const students = (window.currentBaseStudents || []).slice();
+            if (students.length === 0) {
+                Swal.fire('تنبيه', 'لا يوجد طلاب معروضين حالياً لطباعة كشف الترتيب.', 'info');
+                return;
+            }
+
+            const rows = students.map(s => {
+                const rec = getGradeRecordOnDate(s, iso);
+                if (rec && rec.status === 'tested' && Number(rec.max) > 0) {
+                    const pct = Math.round((Number(rec.grade) / Number(rec.max)) * 100);
+                    return { s, status: 'tested', grade: Number(rec.grade), max: Number(rec.max), pct, sortKey: pct * 1000 + Number(rec.grade) };
+                } else if (rec && rec.status === 'absent') {
+                    return { s, status: 'absent', grade: 0, max: Number(rec.max) || getActiveExamMax(), pct: 0, sortKey: -100 };
+                } else if (rec && rec.status === 'skipped') {
+                    return { s, status: 'skipped', grade: null, max: null, pct: null, sortKey: -200 };
+                }
+                return { s, status: 'none', grade: null, max: null, pct: null, sortKey: -300 };
+            });
+
+            rows.sort((a, b) => b.sortKey - a.sortKey || (a.s.student_name || '').localeCompare(b.s.student_name || '', 'ar'));
+
+            const testedRows = rows.filter(r => r.status === 'tested');
+            const absRows = rows.filter(r => r.status === 'absent');
+            const avgPct = testedRows.length ? Math.round(testedRows.reduce((a, b) => a + b.pct, 0) / testedRows.length) + '%' : '--';
+            const passRate = testedRows.length ? Math.round((testedRows.filter(r => r.pct >= 50).length / testedRows.length) * 100) + '%' : '--';
+
+            let rankNum = 0;
+            const trsHtml = rows.map(r => {
+                let rankTxt = '-', gradeTxt = '-', pctTxt = '-', evalTxt = 'لم يُرصد';
+                if (r.status === 'tested') {
+                    rankNum++;
+                    rankTxt = rankNum;
+                    gradeTxt = `${r.grade} / ${r.max}`;
+                    pctTxt = `${r.pct}%`;
+                    evalTxt = r.pct >= 90 ? 'ممتاز' : (r.pct >= 75 ? 'جيد جداً' : (r.pct >= 60 ? 'جيد' : (r.pct >= 50 ? 'مقبول' : 'يحتاج متابعة')));
+                } else if (r.status === 'absent') {
+                    gradeTxt = `0 / ${r.max}`;
+                    pctTxt = '0%';
+                    evalTxt = 'غاب الامتحان';
+                } else if (r.status === 'skipped') {
+                    evalTxt = 'إعفاء';
+                }
+                return `
+                    <tr>
+                        <td>${rankTxt}</td>
+                        <td class="rps-name">${r.s.student_name}</td>
+                        <td>${r.s.barcode}</td>
+                        <td style="direction:ltr;">${gradeTxt}</td>
+                        <td>${pctTxt}</td>
+                        <td>${evalTxt}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const sheet = document.getElementById('rankingPrintSheet');
+            sheet.innerHTML = `
+                <div class="rps-header">
+                    <h2>${window.globalTeacherName}</h2>
+                    <p>كشف نتائج وترتيب امتحان (${getActiveExamType()}) — ${grpLabel}</p>
+                </div>
+                <div class="rps-meta">
+                    <span>التاريخ: ${arDate}</span>
+                    <span>الممتحنين: ${testedRows.length}</span>
+                    <span>غابوا الامتحان: ${absRows.length}</span>
+                    <span>المتوسط: ${avgPct}</span>
+                    <span>نسبة النجاح: ${passRate}</span>
+                </div>
+                <table class="rps-table">
+                    <thead>
+                        <tr>
+                            <th style="width:45px;">المركز</th>
+                            <th>اسم الطالب</th>
+                            <th style="width:60px;">الكود</th>
+                            <th style="width:85px;">الدرجة</th>
+                            <th style="width:65px;">النسبة</th>
+                            <th style="width:105px;">التقدير</th>
+                        </tr>
+                    </thead>
+                    <tbody>${trsHtml}</tbody>
+                </table>
+            `;
+
+            document.body.classList.remove('printing-certs');
+            document.body.classList.add('printing-ranking');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    document.body.classList.remove('printing-ranking');
+                    sheet.innerHTML = '';
+                }, 1000);
+            }, 250);
+        };
+
+        // ================= إدارة الشهادات ومعرض الصور =================
+        window.openCertManager = function() { renderGallery(); document.getElementById('galleryModalOverlay').classList.add('show'); };
+        window.closeCertManager = function() { document.getElementById('galleryModalOverlay').classList.remove('show'); };
+
+        function renderGallery() {
+            const container = document.getElementById('galleryContainer'); container.innerHTML = '';
+            if(window.certGallery.length === 0) { container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:gray; font-size:12px; margin-top:20px;">لا توجد شهادات.</div>'; return; }
+            window.certGallery.forEach((cert, index) => {
+                let activeClass = cert.isActive ? 'active-cert' : '';
+                container.innerHTML += `
+                    <div class="cert-thumb-card ${activeClass}">
+                        <img src="${cert.url}" class="cert-thumb-img">
+                        <div class="cert-thumb-actions">
+                            <button class="cert-thumb-btn btn-set-active" onclick="setCertActive(${index})"><i class="fa-solid fa-check"></i> ${cert.isActive ? 'نشط' : 'تعيين'}</button>
+                            <button class="cert-thumb-btn btn-del-cert" onclick="deleteCert(${index})"><i class="fa-solid fa-trash"></i> حذف</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        window.handleCertUpload = function(event) {
+            const file = event.target.files[0]; if(!file) return;
+            if(window.certGallery.length >= 5) { Swal.fire('تنبيه', 'الحد الأقصى 5 شهادات.', 'warning'); return; }
+            Swal.fire({title: 'جاري الرفع...', didOpen: () => Swal.showLoading()});
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image(); img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas'); const MAX_WIDTH = 750; const scaleSize = MAX_WIDTH / img.width;
+                    canvas.width = MAX_WIDTH; canvas.height = img.height * scaleSize;
+                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.5);
+                    let newGallery = [...window.certGallery]; newGallery.forEach(c => c.isActive = false); newGallery.push({ url: compressedBase64, isActive: true });
+                    updateDoc(doc(db, "centers_auth", currentCenterId), { cert_gallery: newGallery }).then(() => {
+                        Swal.fire({toast:true, position:'top', icon:'success', title:'تم الرفع', showConfirmButton:false, timer:1500});
+                        renderGallery();
+                    }).catch(() => { Swal.fire('خطأ', 'حجم الصورة كبير جداً، اختر صورة أصغر.', 'error'); });
+                };
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.setCertActive = function(index) {
+            let newGallery = [...window.certGallery]; newGallery.forEach(c => c.isActive = false); newGallery[index].isActive = true;
+            updateDoc(doc(db, "centers_auth", currentCenterId), { cert_gallery: newGallery }).then(() => { renderGallery(); });
+        };
+
+        window.deleteCert = function(index) {
+            Swal.fire({title:'حذف؟', showCancelButton:true, confirmButtonColor:'#ef4444', confirmButtonText:'حذف', cancelButtonText:'إلغاء'}).then(r => {
+                if(r.isConfirmed) {
+                    let newGallery = [...window.certGallery]; newGallery.splice(index, 1);
+                    if(newGallery.length > 0 && !newGallery.find(c => c.isActive)) newGallery[0].isActive = true;
+                    updateDoc(doc(db, "centers_auth", currentCenterId), { cert_gallery: newGallery }).then(() => { renderGallery(); });
+                }
+            });
+        };
+
+        // ================= مسح السجلات الذكية =================
+        window.openClearHistoryModal = function() {
+            let gOpts = window.allGroupsData.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            const curIso = getActiveExamDate();
+            Swal.fire({
+                title: 'إدارة سجلات (الدرجات)',
+                html: `
+                    <div style="text-align:right; font-family:'Cairo'; padding: 5px;">
+                        <div id="clearErrorMsg" class="modal-error-msg"></div>
+                        <div style="background:#1e293b; padding:12px; border-radius:8px; border:1px solid #334155; margin-bottom:12px;">
+                            <h4 style="color:#ef4444; font-size:12px; margin-bottom:8px; font-weight:bold;"><i class="fa-solid fa-calendar-xmark"></i> مسح سجلات مجموعة بتاريخ محدد</h4>
+                            <select id="clearGrpInput" class="form-input" style="margin-bottom:8px;"><option value="">- اختر المجموعة -</option>${gOpts}</select>
+                            <label style="display:block; text-align:right; font-size:10px; color:#cbd5e1; margin-bottom:4px; font-weight:bold;">اختر التاريخ:</label>
+                            <input type="date" id="clearDateInput" class="form-input" value="${curIso}" style="margin-bottom:10px;">
+                            <button onclick="executeClearByDate()" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer;"><i class="fa-solid fa-trash"></i> مسح بتاريخ التحديد</button>
+                        </div>
+                        <div style="background:#1e293b; padding:12px; border-radius:8px; border:1px solid #334155;">
+                            <h4 style="color:#fbbf24; font-size:12px; margin-bottom:8px; font-weight:bold;"><i class="fa-solid fa-user-slash"></i> تصفير سجل طالب بالكامل</h4>
+                            <input type="text" id="searchDeleteStudent" class="form-input" placeholder="ابحث باسم الطالب أو الكود..." onkeyup="filterDeleteList()" style="margin-bottom:8px;">
+                            <div id="deleteStudentList" class="clear-list-wrapper"></div>
+                            <input type="hidden" id="selectedDeleteStudentCode">
+                            <button onclick="executeClearStudent()" style="width:100%; background:#f59e0b; color:black; border:none; padding:8px; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer;"><i class="fa-solid fa-eraser"></i> تصفير سجل الطالب المحدد</button>
+                        </div>
+                    </div>
+                `,
+                showConfirmButton: false, showCloseButton: true, didOpen: () => { filterDeleteList(); }
+            });
+        };
+
+        window.filterDeleteList = function() {
+            const q = document.getElementById('searchDeleteStudent').value.trim().toLowerCase(); const listDiv = document.getElementById('deleteStudentList'); if(!listDiv) return; listDiv.innerHTML = '';
+            let filtered = window.allStudentsData.filter(s => (s.student_name || '').toLowerCase().includes(q) || (s.barcode || '').includes(q)).slice(0, 20);
+            if(filtered.length === 0) { listDiv.innerHTML = '<div style="color:gray; font-size:10px; text-align:center; padding:10px;">لا يوجد نتائج</div>'; return; }
+            filtered.forEach(s => {
+                let item = document.createElement('div'); item.className = 'clear-stu-item'; item.innerText = `${s.student_name} (${s.barcode})`;
+                item.onclick = function() { document.querySelectorAll('.clear-stu-item').forEach(el => el.classList.remove('selected')); this.classList.add('selected'); document.getElementById('selectedDeleteStudentCode').value = s.barcode; };
+                listDiv.appendChild(item);
+            });
+        };
+
+        window.executeClearByDate = async function() {
+            const groupId = document.getElementById('clearGrpInput').value; const dateInput = document.getElementById('clearDateInput').value;
+            const errorMsg = document.getElementById('clearErrorMsg');
+            if(!groupId || !dateInput) { errorMsg.innerText = 'يرجى تحديد المجموعة والتاريخ أولاً!'; return; } errorMsg.innerText = '';
+            const arabicDate = window.formatDateToArabic(dateInput);
+            Swal.fire({ title: 'تأكيد المسح', text: `سيتم مسح درجات المجموعة ليوم ${arabicDate}.`, icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم، امسح', cancelButtonText: 'إلغاء', confirmButtonColor: '#ef4444' }).then(async (result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({title: 'جاري المسح...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+                    try {
+                        let studentsInGroup = window.allStudentsData.filter(s => s.group_id === groupId); let promises = [];
+                        for (let stu of studentsInGroup) {
+                            if (stu.grades && stu.grades.length > 0) {
+                                let newGrades = stu.grades.filter(h => h.iso_date !== dateInput && h.date !== arabicDate);
+                                if(newGrades.length !== stu.grades.length) { promises.push(updateDoc(doc(db, "centers", currentCenterId, "students", stu.barcode), { grades: newGrades })); }
+                            }
+                        }
+                        await Promise.all(promises);
+                        Swal.fire({icon: 'success', title: 'تم المسح بنجاح!', timer: 1500, showConfirmButton: false});
+                    } catch { Swal.fire('خطأ', 'حدث خطأ أثناء الاتصال', 'error'); }
+                }
+            });
+        };
+
+        window.executeClearStudent = async function() {
+            const barcode = document.getElementById('selectedDeleteStudentCode').value; const errorMsg = document.getElementById('clearErrorMsg');
+            if(!barcode) { errorMsg.innerText = 'يجب اختيار طالب من القائمة أولاً!'; return; } errorMsg.innerText = '';
+            Swal.fire({ title: 'تصفير السجل', text: `سيتم مسح درجات الطالب بالكامل.`, icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم، صفر', cancelButtonText: 'إلغاء', confirmButtonColor: '#ef4444' }).then(async (result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({title: 'جاري التصفير...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+                    try {
+                        await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { grades: [] });
+                        Swal.fire({icon: 'success', title: 'تم التصفير بنجاح!', timer: 1500, showConfirmButton: false});
+                        document.getElementById('searchDeleteStudent').value = ''; filterDeleteList();
+                    } catch { Swal.fire('خطأ', 'حدث خطأ أثناء الاتصال', 'error'); }
+                }
+            });
+        };
+
+        // ================= الريندر الرئيسي (وضع الكروت + وضع الجدول السريع) =================
+        window.resetPageAndRender = function() { currentPage = 1; window.renderStudents(); };
+
+        window.renderStudents = function() {
+            updateActiveExamDateLabel();
+            if(window.allStudentsData.length === 0) return;
+
+            const q = document.getElementById("searchInput")?.value.trim().toLowerCase() || '';
+            const grp = document.getElementById("groupFilter")?.value || "";
+            const sortBy = document.getElementById("sortSelect")?.value || "default";
+            const list = document.getElementById("studentsListContainer");
+            if(!list) return;
+
+            const checkDate = getActiveExamDate();
+            const examMax = getActiveExamMax();
+
+            let baseFiltered = window.allStudentsData.filter(s => {
+                const matchQ = !q || (s.student_name || '').toLowerCase().includes(q) || (s.barcode || '').includes(q);
+                const matchGrp = grp ? s.group_id === grp : true;
+                return matchQ && matchGrp && !s.is_suspended;
+            });
+            window.currentBaseStudents = baseFiltered;
+
+            // حساب إحصائيات الامتحان وعدّادات الفلاتر
+            let totalInGroup = baseFiltered.length;
+            let gradedCount = 0, ungradedCount = 0, testedCount = 0, absentCount = 0, failingCount = 0;
+            let sumPct = 0, passCount = 0;
+            let highest = null, lowest = null;
+
+            baseFiltered.forEach(s => {
+                const rec = getGradeRecordOnDate(s, checkDate);
+                if (!rec) {
+                    ungradedCount++;
+                    return;
+                }
+                gradedCount++;
+                if (rec.status === 'absent') {
+                    absentCount++;
+                    failingCount++;
+                } else if (rec.status === 'tested' && Number(rec.max) > 0) {
+                    testedCount++;
+                    const gVal = Number(rec.grade);
+                    const gMax = Number(rec.max);
+                    const pct = Math.round((gVal / gMax) * 100);
+                    sumPct += pct;
+                    if (pct >= 50) passCount++; else failingCount++;
+                    if (!highest || pct > highest.pct || (pct === highest.pct && gVal > highest.val)) highest = { val: gVal, max: gMax, pct };
+                    if (!lowest || pct < lowest.pct || (pct === lowest.pct && gVal < lowest.val)) lowest = { val: gVal, max: gMax, pct };
+                }
+            });
+
+            // تحديث عدادات أزرار الفلتر والأعلى
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            setTxt('sc-all', totalInGroup);
+            setTxt('sc-ungraded', ungradedCount);
+            setTxt('sc-tested', testedCount);
+            setTxt('sc-absent', absentCount);
+            setTxt('sc-failing', failingCount);
+            setTxt('topFailCount', failingCount);
+
+            let progressRatio = totalInGroup > 0 ? Math.round((gradedCount / totalInGroup) * 100) : 0;
+            setTxt('progressTextRatio', `تم رصد ${gradedCount} من ${totalInGroup} (${progressRatio}%)`);
+            const barFill = document.getElementById("progressBarFill"); if(barFill) barFill.style.width = `${progressRatio}%`;
+            setTxt('progressRemaining', ungradedCount);
+
+            setTxt('statAvgPct', testedCount > 0 ? `${Math.round(sumPct / testedCount)}%` : '--');
+            setTxt('statHighScore', highest ? `${highest.val}/${highest.max}` : '--');
+            setTxt('statLowScore', lowest ? `${lowest.val}/${lowest.max}` : '--');
+            setTxt('statPassRate', testedCount > 0 ? `${Math.round((passCount / testedCount) * 100)}%` : '--');
+
+            // تطبيق فلتر الحالة
+            let filtered = baseFiltered.filter(s => {
+                const rec = getGradeRecordOnDate(s, checkDate);
+                if (window.activeStatusFilter === 'ungraded') return !rec;
+                if (window.activeStatusFilter === 'tested') return rec && rec.status === 'tested';
+                if (window.activeStatusFilter === 'absent') return rec && rec.status === 'absent';
+                if (window.activeStatusFilter === 'failing') {
+                    if (!rec) return false;
+                    if (rec.status === 'absent') return true;
+                    return rec.status === 'tested' && Number(rec.max) > 0 && ((Number(rec.grade) / Number(rec.max)) * 100) < 50;
+                }
+                return true;
+            });
+
+            // تطبيق الترتيب
+            const getSortPct = (s) => {
+                const r = getGradeRecordOnDate(s, checkDate);
+                if (!r) return -999;
+                if (r.status === 'absent') return -1;
+                if (r.status === 'skipped') return -2;
+                return Number(r.max) > 0 ? (Number(r.grade) / Number(r.max)) * 100 : -999;
+            };
+            if (sortBy === 'name') filtered.sort((a, b) => (a.student_name || '').localeCompare(b.student_name || '', 'ar'));
+            else if (sortBy === 'code') filtered.sort((a, b) => Number(a.barcode || 0) - Number(b.barcode || 0));
+            else if (sortBy === 'high') filtered.sort((a, b) => getSortPct(b) - getSortPct(a));
+            else if (sortBy === 'low') filtered.sort((a, b) => {
+                const pa = getSortPct(a), pb = getSortPct(b);
+                if (pa === -999 && pb === -999) return 0;
+                if (pa === -999) return 1;
+                if (pb === -999) return -1;
+                return pa - pb;
+            });
+            else if (sortBy === 'ungraded_first') filtered.sort((a, b) => Number(Boolean(getGradeRecordOnDate(a, checkDate))) - Number(Boolean(getGradeRecordOnDate(b, checkDate))));
+
+            window.currentFilteredStudents = filtered;
+
+            const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+            if(currentPage > totalPages) currentPage = totalPages;
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedStudents = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+            list.innerHTML = "";
+            if(filtered.length === 0) {
+                list.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:22px; font-weight:bold; font-size:12px;">لا يوجد طلاب مطابقين للبحث أو التصنيف الحالي.</div>`;
+                renderPagination(0);
+                return;
+            }
+
+            if (window.isFastTableMode) {
+                let tableHtml = '<div class="fast-table-wrap">';
+                paginatedStudents.forEach((s, idx) => {
+                    const rec = getGradeRecordOnDate(s, checkDate);
+                    const attRec = getAttendanceRecordOnDate(s, checkDate);
+                    const isAttAbsent = attRec && isAbsenceAtt(attRec.att);
+                    const isAttPresent = attRec && (attRec.att === 'present' || attRec.att === 'late');
+
+                    let attBadge = isAttPresent ? '<span class="sc-att-pill att-p">حاضر</span>' : (isAttAbsent ? '<span class="sc-att-pill att-a">غائب بالحصة</span>' : '<span class="sc-att-pill att-n">غير محضّر</span>');
+                    let rowCls = '';
+                    let inputVal = '';
+                    let isAbs = false, isSkip = false;
+                    let rowMax = (rec && Number(rec.max) > 0) ? rec.max : examMax;
+
+                    if (rec) {
+                        if (rec.status === 'absent') { rowCls = 'fr-abs'; isAbs = true; }
+                        else if (rec.status === 'skipped') { rowCls = 'fr-skip'; isSkip = true; }
+                        else if (rec.status === 'tested') {
+                            inputVal = rec.grade;
+                            const pct = Number(rec.max) > 0 ? (Number(rec.grade) / Number(rec.max)) * 100 : 100;
+                            rowCls = pct < 50 ? 'fr-fail' : 'fr-saved';
+                        }
+                    }
+
+                    tableHtml += `
+                        <div class="fast-row-card ${rowCls}" id="frow_${s.barcode}">
+                            <div class="fr-info">
+                                <div class="fr-name">${s.student_name}</div>
+                                <div class="fr-sub"><span>${s.barcode}</span> • ${attBadge}</div>
+                            </div>
+                            <div class="fr-controls">
+                                <input type="number" step="0.5" min="0" max="${rowMax}" class="fr-input" id="finp_${idx}" data-code="${s.barcode}" value="${inputVal}" placeholder="--" ${isAttAbsent ? 'disabled title="الطالب غائب بالحصة"' : ''} onchange="window.saveFastTableGrade('${s.barcode}', 'tested', this.value, ${idx})" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.saveFastTableGrade('${s.barcode}', 'tested', this.value, ${idx}, true); }">
+                                <span class="fr-max">/ ${rowMax}</span>
+                                <button class="fr-btn ${isAbs ? 'act-abs' : ''}" onclick="window.saveFastTableGrade('${s.barcode}', 'absent', 0, ${idx})">غاب</button>
+                                <button class="fr-btn ${isSkip ? 'act-skip' : ''}" onclick="window.saveFastTableGrade('${s.barcode}', 'skipped', 0, ${idx})">إعفاء</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                tableHtml += '</div>';
+                list.innerHTML = tableHtml;
+            } else {
+                let cardsHtml = '';
+                paginatedStudents.forEach(s => {
+                    const rec = getGradeRecordOnDate(s, checkDate);
+                    const attRec = getAttendanceRecordOnDate(s, checkDate);
+                    const isAttAbsent = attRec && isAbsenceAtt(attRec.att);
+                    const isAttPresent = attRec && (attRec.att === 'present' || attRec.att === 'late');
+                    const attBadge = isAttPresent ? '<span class="sc-att-pill att-p">✔ حاضر</span>' : (isAttAbsent ? '<span class="sc-att-pill att-a">✖ غائب بالحصة</span>' : '<span class="sc-att-pill att-n">غير محضّر</span>');
+
+                    let gradeStatusHtml = '';
+                    if(rec) {
+                        if(rec.status === 'absent') {
+                            gradeStatusHtml = `<div class="sc-grade-status absent"><span><i class="fa-solid fa-user-xmark"></i> غاب عن الامتحان</span><span>0%</span></div>`;
+                        } else if(rec.status === 'skipped') {
+                            gradeStatusHtml = `<div class="sc-grade-status skipped"><span><i class="fa-solid fa-forward-step"></i> إعفاء / تخطي</span><span>--</span></div>`;
+                        } else {
+                            const pct = Number(rec.max) > 0 ? Math.round((Number(rec.grade) / Number(rec.max)) * 100) : 0;
+                            const cls = pct < 50 ? 'graded-fail' : 'graded';
+                            gradeStatusHtml = `<div class="sc-grade-status ${cls}"><span><i class="fa-solid fa-check-double"></i> الدرجة (${rec.type || 'درس'}): <b style="direction:ltr; display:inline-block;">${rec.grade} / ${rec.max}</b></span><span>${pct}%</span></div>`;
+                        }
+                    } else {
+                        gradeStatusHtml = `<div class="sc-grade-status"><span><i class="fa-regular fa-clock"></i> لم يتم الرصد في هذا التاريخ</span><span>--</span></div>`;
+                    }
+
+                    cardsHtml += `
+                        <div class="student-card" id="card_${s.barcode}">
+                            <div class="sc-header">
+                                <div class="sc-info-wrap">
+                                    <div class="sc-avatar">${(s.student_name || '?').charAt(0)}</div>
+                                    <div>
+                                        <h4 class="sc-name">${s.student_name}</h4>
+                                        <div class="sc-meta">
+                                            <span class="sc-group-badge">${s.group_name || 'بدون'}</span>
+                                            <span class="sc-code-badge">${s.barcode}</span>
+                                            ${attBadge}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            ${gradeStatusHtml}
+                            <div class="sc-actions">
+                                <button class="btn-action btn-grade" onclick="openGradeModal('${s.barcode}')"><i class="fa-solid fa-pen-to-square"></i> رصد</button>
+                                <button class="btn-action btn-manage" onclick="openManageGrades('${s.barcode}')"><i class="fa-solid fa-sliders"></i> إدارة</button>
+                                <button class="btn-action btn-history" onclick="openSecretRecord('${s.barcode}')"><i class="fa-solid fa-lock"></i> سجل</button>
+                                <button class="btn-action btn-wa-mini" onclick="window.sendExamWhatsApp('${s.barcode}')" title="إرسال الدرجة لولي الأمر"><i class="fa-brands fa-whatsapp"></i></button>
+                            </div>
+                        </div>`;
+                });
+                list.innerHTML = cardsHtml;
+            }
+            renderPagination(totalPages);
+        };
+
+        // ================= حفظ فوري من وضع الجدول السريع =================
+        window.saveFastTableGrade = async function(barcode, status, rawVal, rowIdx, moveNext = false) {
+            const stu = window.allStudentsData.find(s => s.barcode === barcode);
+            if (!stu) return;
+
+            const isoDate = getActiveExamDate();
+            const arabicDate = window.formatDateToArabic(isoDate);
+            const examType = getActiveExamType();
+            const maxGrade = getActiveExamMax();
+
+            let gradesArr = Array.isArray(stu.grades) ? [...stu.grades] : [];
+            const existingIndex = gradesArr.findIndex(g => g.iso_date === isoDate || g.date === arabicDate);
+
+            if (status === 'tested') {
+                const str = String(rawVal ?? '').trim();
+                if (str === '') {
+                    if (existingIndex >= 0) {
+                        gradesArr.splice(existingIndex, 1);
+                        stu.grades = gradesArr;
+                        await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { grades: gradesArr });
+                    }
+                    return;
+                }
+                const num = Number(str);
+                if (isNaN(num) || num < 0 || num > maxGrade) {
+                    Swal.fire({ toast: true, position: 'top', icon: 'error', title: `الدرجة يجب أن تكون بين 0 و ${maxGrade}`, timer: 1800, showConfirmButton: false });
+                    return;
+                }
+                const rec = { date: arabicDate, iso_date: isoDate, type: examType, status: 'tested', grade: num, max: maxGrade };
+                if (existingIndex >= 0) gradesArr[existingIndex] = rec; else gradesArr.push(rec);
+            } else {
+                const alreadySame = existingIndex >= 0 && gradesArr[existingIndex].status === status;
+                if (alreadySame) {
+                    gradesArr.splice(existingIndex, 1);
+                } else {
+                    const rec = { date: arabicDate, iso_date: isoDate, type: examType, status, grade: 0, max: maxGrade };
+                    if (existingIndex >= 0) gradesArr[existingIndex] = rec; else gradesArr.push(rec);
+                }
+            }
+
+            stu.grades = gradesArr;
+            await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { grades: gradesArr });
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: `✔ ${stu.student_name}`, timer: 700, showConfirmButton: false });
+
+            if (moveNext) {
+                setTimeout(() => {
+                    const nextInp = document.getElementById(`finp_${rowIdx + 1}`);
+                    if (nextInp && !nextInp.disabled) { nextInp.focus(); nextInp.select(); }
+                }, 80);
+            }
+        };
+
+        window.renderPagination = function(totalPages) {
+            const container = document.getElementById("paginationContainer"); if(!container) return; container.innerHTML = "";
+            if(totalPages <= 1) return;
+            for(let i = 1; i <= totalPages; i++) {
+                container.innerHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+        };
+        window.changePage = function(page) { currentPage = page; window.renderStudents(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+        // ================= الرصد الجماعي الذكي (يشمل الغائبين تلقائياً كـ 0%) =================
+        window.bulkGradeRemaining = async function() {
+            const checkDate = getActiveExamDate();
+            const arabicCheckDate = window.formatDateToArabic(checkDate);
+            const examType = getActiveExamType();
+            const defaultMax = getActiveExamMax();
+            const activeGrp = document.getElementById("groupFilter")?.value || "";
+
+            let remainingStudents = window.allStudentsData.filter(s => {
+                const matchGrp = activeGrp ? s.group_id === activeGrp : true;
+                return matchGrp && !s.is_suspended && !getGradeRecordOnDate(s, checkDate);
+            });
+
+            if(remainingStudents.length === 0) { Swal.fire('تنبيه', 'جميع الطلاب في هذه القائمة تم رصدهم بالفعل لهذا التاريخ.', 'info'); return; }
+
+            const { value: formValues } = await Swal.fire({
+                title: '⚡ رصد جماعي ذكي',
+                html: `
+                    <p style="font-size:11.5px; color:#cbd5e1; margin-bottom:10px; text-align:right;">
+                        التاريخ: <strong style="color:#fbbf24;">${arabicCheckDate}</strong> • المتبقي: <b>${remainingStudents.length}</b> طالب.
+                    </p>
+                    <input id="swal-bulk-grade" type="number" step="0.5" class="form-input" placeholder="الدرجة للحاضرين (مثلاً: ${defaultMax})" style="margin-bottom:8px;">
+                    <input id="swal-bulk-max" type="number" step="0.5" class="form-input" placeholder="الدرجة العظمى" value="${defaultMax}" style="margin-bottom:10px;">
+                    <label style="display:flex; align-items:center; gap:7px; font-size:11px; color:#fca5a5; cursor:pointer; font-weight:800; text-align:right;">
+                        <input type="checkbox" id="swal-bulk-mark-abs" checked style="width:15px; height:15px; accent-color:#ef4444;">
+                        تسجيل الطلاب الغائبين في الحصة تلقائياً كـ (غاب امتحان 0%)
+                    </label>
+                `,
+                showCancelButton: true, confirmButtonText: 'تأكيد الرصد', confirmButtonColor: '#10b981', cancelButtonText: 'إلغاء',
+                preConfirm: () => {
+                    let g = document.getElementById('swal-bulk-grade').value;
+                    let m = document.getElementById('swal-bulk-max').value;
+                    let markAbs = document.getElementById('swal-bulk-mark-abs').checked;
+                    if(g === '' || m === '') { Swal.showValidationMessage('برجاء إدخال الدرجة والدرجة العظمى!'); return false; }
+                    if(Number(g) > Number(m) || Number(g) < 0) { Swal.showValidationMessage('تأكد من صحة الدرجة!'); return false; }
+                    return { grade: Number(g), max: Number(m), markAbs };
+                }
+            });
+
+            if (formValues) {
+                Swal.fire({ title: 'جاري رصد الدرجات...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                let testedSaved = 0, absentSaved = 0, skippedUnrecorded = 0;
+                const promises = [];
+
+                for (let s of remainingStudents) {
+                    let historyRecord = getAttendanceRecordOnDate(s, checkDate);
+                    if (!historyRecord || historyRecord.att === 'none') {
+                        skippedUnrecorded++;
+                        continue;
+                    }
+
+                    let record = null;
+                    if (isAbsenceAtt(historyRecord.att)) {
+                        if (!formValues.markAbs) { skippedUnrecorded++; continue; }
+                        record = { date: arabicCheckDate, iso_date: checkDate, type: examType, status: 'absent', grade: 0, max: formValues.max };
+                        absentSaved++;
+                    } else {
+                        record = { date: arabicCheckDate, iso_date: checkDate, type: examType, status: 'tested', grade: formValues.grade, max: formValues.max };
+                        testedSaved++;
+                    }
+
+                    let gradesArr = [...(s.grades || [])];
+                    let existingIndex = gradesArr.findIndex(g => g.iso_date === checkDate || g.date === arabicCheckDate);
+                    if(existingIndex >= 0) gradesArr[existingIndex] = record; else gradesArr.push(record);
+                    promises.push(updateDoc(doc(db, "centers", currentCenterId, "students", s.barcode), { grades: gradesArr }));
+                }
+
+                await Promise.all(promises);
+                Swal.fire('تم الرصد بنجاح ✅', `تم رصد (${testedSaved}) طالب حاضر، وتسجيل (${absentSaved}) كغاب امتحان (0%)، واستثناء (${skippedUnrecorded}) غير محضّر.`, 'success');
+            }
+        };
+
+        // ================= التحقق الذكي من الحضور (مع السماح بحفظ الغياب كـ 0%) =================
+        window.enableManualOverride = function() {
+            window.modalAllowUnrecordedOverride = true;
+            window.verifyAttendanceForGrading();
+        };
+
+        window.verifyAttendanceForGrading = function() {
+            const barcode = document.getElementById("gmStudentBarcode").value;
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if(!s) return;
+
+            let selectedDate = document.getElementById("gmDateInput").value;
+            if (!selectedDate) {
+                selectedDate = getActiveExamDate();
+                document.getElementById("gmDateInput").value = selectedDate;
+            }
+            const historyRecord = getAttendanceRecordOnDate(s, selectedDate);
+
+            const gradingArea = document.getElementById("gradingArea");
+            const saveBtn = document.getElementById("saveGradeBtn");
+            const tabs = document.querySelectorAll(".gb-tab");
+            const gradeInput = document.getElementById("gmGradeValue");
+            const maxInput = document.getElementById("gmMaxGrade");
+            const noticeEl = document.getElementById("gmAttNotice");
+
+            if(gradingArea) gradingArea.style.display = 'flex';
+            if(saveBtn) { saveBtn.disabled = false; saveBtn.style.opacity = '1'; saveBtn.innerHTML = 'حفظ الدرجة والانتقال <i class="fa-solid fa-paper-plane"></i>'; }
+            if(gradeInput) { gradeInput.disabled = false; gradeInput.readOnly = false; }
+            if(maxInput) { maxInput.disabled = false; maxInput.readOnly = false; }
+            tabs.forEach(t => { t.disabled = false; t.style.cursor = 'pointer'; t.style.opacity = '0.6'; });
+
+            if (!historyRecord || historyRecord.att === 'none') {
+                if (window.modalAllowUnrecordedOverride) {
+                    if (noticeEl) {
+                        noticeEl.className = 'gb-att-notice warn-none';
+                        noticeEl.innerHTML = `<i class="fa-solid fa-unlock"></i> تم تفعيل التجاوز اليدوي — يمكنك الرصد الآن.`;
+                    }
+                    setStudentStatus(window.selectedStudentStatus || 'tested', document.querySelector(`.gb-tab[data-val='${window.selectedStudentStatus || 'tested'}']`));
+                } else {
+                    if (noticeEl) {
+                        noticeEl.className = 'gb-att-notice warn-none';
+                        noticeEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> الطالب غير محضّر في هذا التاريخ! يمكنك تسجيله «غائب» أو «إعفاء»، أو <button onclick="window.enableManualOverride()" style="background:#f59e0b; color:#000; border:none; border-radius:4px; padding:2px 6px; font-size:9.5px; font-weight:900; cursor:pointer; margin-right:4px;">السماح برصد درجة</button>`;
+                    }
+                    tabs.forEach(t => { if (t.dataset.val === 'tested') { t.disabled = true; t.style.cursor = 'not-allowed'; } });
+                    if (window.selectedStudentStatus === 'tested') {
+                        setStudentStatus('absent', document.querySelector(".gb-tab[data-val='absent']"));
+                    } else {
+                        setStudentStatus(window.selectedStudentStatus, document.querySelector(`.gb-tab[data-val='${window.selectedStudentStatus}']`));
+                    }
+                }
+            } else if (isAbsenceAtt(historyRecord.att)) {
+                // إصلاح الخطأ السابق: السماح بحفظ الطالب كغائب عن الامتحان (0%) بدلاً من قفل زر الحفظ!
+                const reasonLabel = historyRecord.att === 'excused' ? 'غياب بعذر' : 'غائب';
+                if (noticeEl) {
+                    noticeEl.className = 'gb-att-notice warn-abs';
+                    noticeEl.innerHTML = `<i class="fa-solid fa-user-xmark"></i> الطالب مسجل <b>(${reasonLabel})</b> في حصة هذا اليوم — اضغط الزر بالأسفل لتسجيله <b>غائب عن الامتحان (0%)</b> ليظهر في تقرير ولي الأمر.`;
+                }
+                setStudentStatus('absent', document.querySelector(".gb-tab[data-val='absent']"));
+                tabs.forEach(t => { if(t.dataset.val === 'tested') { t.disabled = true; t.style.cursor = 'not-allowed'; } });
+                if(saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.style.opacity = '1';
+                    saveBtn.innerHTML = 'حفظ كغائب عن الامتحان (0%) <i class="fa-solid fa-user-xmark"></i>';
+                }
+            } else {
+                if (noticeEl) {
+                    noticeEl.className = 'gb-att-notice ok-att';
+                    noticeEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> الطالب مسجل <b>حضور</b> في هذا اليوم — جاهز لرصد الدرجة.`;
+                }
+                if(!document.querySelector(".gb-tab.active")) {
+                    setStudentStatus('tested', document.querySelector(".gb-tab[data-val='tested']"));
+                } else {
+                    setStudentStatus(window.selectedStudentStatus, document.querySelector(`.gb-tab[data-val='${window.selectedStudentStatus}']`));
+                }
+            }
+        };
+
+        // ================= فتح مودال الرصد =================
+        window.openGradeModal = function(barcode, editRecord = null) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if(!s) return;
+            window.currentOpenedStudentData = s;
+            window.modalAllowUnrecordedOverride = Boolean(editRecord);
+            document.getElementById("gmStudentBarcode").value = barcode;
+            document.getElementById("gmStudentName").innerText = s.student_name;
+            document.getElementById("gmGradeValue").value = "";
+
+            const activeIso = editRecord ? (editRecord.iso_date || getActiveExamDate()) : getActiveExamDate();
+            document.getElementById("gmDateInput").value = activeIso;
+
+            const existingForActive = editRecord || getGradeRecordOnDate(s, activeIso);
+
+            if (existingForActive) {
+                document.getElementById("gmMaxGrade").value = existingForActive.max || getActiveExamMax();
+                document.getElementById("gmGradeValue").value = existingForActive.status === 'tested' && existingForActive.grade !== undefined ? existingForActive.grade : "";
+
+                document.querySelectorAll(".gb-tab").forEach(b => b.classList.remove("active"));
+                let statusBtn = document.querySelector(`.gb-tab[data-val='${existingForActive.status}']`);
+                if(statusBtn) setStudentStatus(existingForActive.status, statusBtn);
+
+                document.querySelectorAll(".gm-type-btn").forEach(b => b.classList.remove("active"));
+                let targetTypeBtn = Array.from(document.querySelectorAll(".gm-type-btn")).find(b => b.innerText.includes(existingForActive.type || getActiveExamType()));
+                if(targetTypeBtn) setExamType(existingForActive.type || getActiveExamType(), targetTypeBtn);
+            } else {
+                document.getElementById("gmMaxGrade").value = getActiveExamMax();
+                document.querySelectorAll(".gb-tab").forEach(b => b.classList.remove("active"));
+                setStudentStatus('tested', document.querySelector(".gb-tab[data-val='tested']"));
+
+                document.querySelectorAll(".gm-type-btn").forEach(b => b.classList.remove("active"));
+                let targetTypeBtn = Array.from(document.querySelectorAll(".gm-type-btn")).find(b => b.innerText.includes(getActiveExamType()));
+                if(targetTypeBtn) setExamType(getActiveExamType(), targetTypeBtn);
+            }
+
+            generateQuickButtons();
+            document.getElementById("gradeModalOverlay").classList.add("show");
+            window.verifyAttendanceForGrading();
+        };
+
+        window.closeGradeModal = function() { document.getElementById("gradeModalOverlay").classList.remove("show"); window.resetKeyboardScroll(); };
+        window.setExamType = function(type, btnElement) { window.selectedExamType = type; document.querySelectorAll(".gm-type-btn").forEach(b => b.classList.remove("active")); if(btnElement) btnElement.classList.add("active"); };
+
+        window.addHalfMark = function() {
+            const inp = document.getElementById('gmGradeValue');
+            const max = Number(document.getElementById('gmMaxGrade').value) || 20;
+            const cur = inp.value === '' ? 0 : Number(inp.value);
+            const next = Math.min(max, Number((cur + 0.5).toFixed(1)));
+            inp.value = next;
+        };
+
+        window.setStudentStatus = function(status, btnElement) {
+            window.selectedStudentStatus = status;
+            document.querySelectorAll(".gb-tab").forEach(b => { b.classList.remove("active"); b.style.opacity = '0.6'; });
+            if(btnElement) { btnElement.classList.add("active"); btnElement.style.opacity = '1'; }
+            const gradingArea = document.getElementById("gradingArea");
+            const saveBtn = document.getElementById("saveGradeBtn");
+            if(!gradingArea) return;
+            if(status === 'absent' || status === 'skipped') {
+                gradingArea.style.display = 'none';
+                if (saveBtn) saveBtn.innerHTML = status === 'absent'
+                    ? 'حفظ كغائب عن الامتحان (0%) <i class="fa-solid fa-user-xmark"></i>'
+                    : 'حفظ كـ إعفاء / تخطي <i class="fa-solid fa-forward-step"></i>';
+            } else {
+                gradingArea.style.display = 'flex';
+                if (saveBtn) saveBtn.innerHTML = 'حفظ الدرجة والانتقال <i class="fa-solid fa-paper-plane"></i>';
+                generateQuickButtons();
+            }
+        };
+
+        window.generateQuickButtons = function() {
+            const max = Math.floor(Number(document.getElementById("gmMaxGrade").value) || 20);
+            const cont = document.getElementById("quickGradesContainer"); if(!cont) return; cont.innerHTML = '';
+            const cap = Math.min(max, 100);
+            for(let i = 0; i <= cap; i++) {
+                cont.innerHTML += `<button class="qg-btn" onclick="document.getElementById('gmGradeValue').value=${i}; saveGradeAndNext()">${i}</button>`;
+            }
+        };
+
+        window.saveGradeAndNext = async function() {
+            const barcode = document.getElementById("gmStudentBarcode").value;
+            const stu = window.allStudentsData.find(s => s.barcode === barcode); if(!stu) return;
+            const isoDate = document.getElementById("gmDateInput").value;
+            const arabicDate = window.formatDateToArabic(isoDate);
+            let finalGrade = document.getElementById("gmGradeValue").value;
+            let maxGrade = Number(document.getElementById("gmMaxGrade").value) || getActiveExamMax();
+
+            if(window.selectedStudentStatus === 'tested') {
+                if(finalGrade === "") { Swal.fire({toast:true, position:'top', icon:'warning', title:'برجاء كتابة الدرجة!', showConfirmButton:false, timer:2000}); return; }
+                if(Number(finalGrade) > maxGrade || Number(finalGrade) < 0) { Swal.fire({toast:true, position:'top', icon:'error', title:'خطأ: الدرجة خارج النطاق!', showConfirmButton:false, timer:2000}); return; }
+            }
+
+            let gradesArr = Array.isArray(stu.grades) ? [...stu.grades] : [];
+            let record = { date: arabicDate, iso_date: isoDate, type: window.selectedExamType, status: window.selectedStudentStatus, max: maxGrade };
+            if(window.selectedStudentStatus === 'tested') { record.grade = Number(finalGrade); }
+            else if (window.selectedStudentStatus === 'absent') { record.grade = 0; }
+
+            let existingIndex = gradesArr.findIndex(g => g.iso_date === isoDate || g.date === arabicDate);
+            if(existingIndex >= 0) { gradesArr[existingIndex] = record; } else { gradesArr.push(record); }
+
+            stu.grades = gradesArr;
+            await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { grades: gradesArr });
+            Swal.fire({toast:true, position:'top', icon:'success', title:`تم الحفظ لـ ${stu.student_name} ✅`, showConfirmButton:false, timer:800});
+
+            if(document.getElementById("autoNextCheckbox").checked) {
+                let currentIndex = window.currentFilteredStudents.findIndex(x => x.barcode === barcode);
+                if(currentIndex >= 0 && currentIndex < window.currentFilteredStudents.length - 1) {
+                    let nextStudent = window.currentFilteredStudents[currentIndex + 1];
+                    setTimeout(() => openGradeModal(nextStudent.barcode), 120);
+                } else {
+                    closeGradeModal();
+                    Swal.fire({ title: 'انتهت القائمة!', text: 'تم الانتهاء من جميع الطلاب المعروضين.', icon: 'success', confirmButtonColor: '#10b981' });
+                }
+            } else {
+                closeGradeModal();
+            }
+        };
+
+        // ================= إدارة الدرجات بالتبويبات =================
+        window.openManageGrades = function(barcode) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if(!s) return;
+            if(!s.grades || s.grades.length === 0) { Swal.fire('تنبيه', 'لا يوجد سجل درجات لهذا الطالب.', 'info'); return; }
+
+            let groupedGrades = {};
+            const now = new Date();
+            const currentMonthName = now.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+            groupedGrades[currentMonthName] = [];
+
+            [...s.grades].reverse().forEach((g, idx) => {
+                let monthName = "تاريخ غير معروف";
+                if(g.iso_date) {
+                    let parts = g.iso_date.split('-');
+                    if (parts.length >= 2) {
+                        let d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+                        if (!isNaN(d.getTime())) monthName = d.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+                    }
+                }
+                if(!groupedGrades[monthName]) groupedGrades[monthName] = [];
+                let originalIndex = s.grades.length - 1 - idx;
+                groupedGrades[monthName].push({ ...g, originalIndex });
+            });
+
+            window.currentOpenedManageBarcode = barcode;
+            window.currentGroupedGrades = groupedGrades;
+
+            let tabsHtml = `<div class="months-tabs" style="display: flex; gap: 6px; overflow-x: auto; padding: 5px; border-bottom: 1px solid var(--border); margin-bottom: 10px;">`;
+            Object.keys(groupedGrades).forEach((monthKey, index) => {
+                if(groupedGrades[monthKey].length > 0 || monthKey === currentMonthName) {
+                    tabsHtml += `<button class="month-btn ${index === 0 ? 'active' : ''}" onclick="window.switchManageGradesMonth('${monthKey}', this)" style="flex:0 0 auto;">${monthKey}</button>`;
+                }
+            });
+            tabsHtml += `</div>`;
+
+            let html = `
+            <div style="text-align: right; padding:5px; font-family:'Cairo'; position:relative;">
+                <button onclick="Swal.close()" style="position: absolute; top: -5px; left: -5px; background: #ef4444; color: white; width: 32px; height: 32px; border-radius: 50%; border: none; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4); z-index: 10000;"><i class="fa-solid fa-xmark"></i></button>
+                <h3 style="color: #fff; font-weight: 900; margin: 0 0 10px 0; text-align: center; padding-left: 35px;"><i class="fa-solid fa-user-graduate" style="color: var(--btn-purple);"></i> ${s.student_name}</h3>
+                ${tabsHtml}
+                <div id="manageGradesListBody" style="max-height:50vh; overflow-y:auto; padding-right:5px;"></div>
+            </div>`;
+
+            Swal.fire({
+                html: html, showConfirmButton: false, showCloseButton: false, background: '#1a1f2c',
+                didOpen: () => {
+                    const availableMonths = Object.keys(groupedGrades);
+                    if(availableMonths.length > 0) window.switchManageGradesMonth(availableMonths[0]);
+                }
+            });
+        };
+
+        window.switchManageGradesMonth = function(monthKey, btnElement = null) {
+            if(btnElement) {
+                const parent = btnElement.parentElement;
+                parent.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
+                btnElement.classList.add('active');
+            }
+            const container = document.getElementById("manageGradesListBody"); if(!container) return; container.innerHTML = "";
+
+            const records = window.currentGroupedGrades[monthKey] || [];
+            if(records.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:gray; padding:20px; font-size:12px;">لا توجد درجات مرصودة في هذا الشهر بعد.</div>`;
+                return;
+            }
+
+            records.forEach(g => {
+                let statusText = g.status === 'absent' ? '<span style="color:#ef4444; font-weight:bold;">غائب (0%)</span>' : (g.status === 'skipped' ? '<span style="color:#f59e0b; font-weight:bold;">إعفاء</span>' : `<span style="color:#10b981; font-weight:bold; direction:ltr; display:inline-block;">${g.grade} / ${g.max}</span>`);
+                container.innerHTML += `
+                    <div style="background:#121826; padding:10px; border-radius:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border);">
+                        <div style="font-size:12px;">
+                            <div style="color:#ffffff; font-weight:900;">${g.date} (${g.type})</div><div style="margin-top:5px;">${statusText}</div>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button onclick="window.editGradeRecord('${window.currentOpenedManageBarcode}', ${g.originalIndex})" style="background:rgba(59, 130, 246, 0.15); border:1px solid #3b82f6; color:#3b82f6; padding:6px 11px; border-radius:8px; cursor:pointer;"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="window.deleteGradeRecord('${window.currentOpenedManageBarcode}', ${g.originalIndex})" style="background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; color:#ef4444; padding:6px 11px; border-radius:8px; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+            });
+        };
+
+        window.editGradeRecord = function(barcode, index) { Swal.close(); setTimeout(() => { const s = window.allStudentsData.find(x => x.barcode === barcode); const record = s.grades[index]; if(record) { openGradeModal(barcode, record); } }, 250); };
+        window.deleteGradeRecord = async function(barcode, index) {
+            Swal.fire({ title: 'تأكيد الحذف', text: 'هل أنت متأكد من مسح سجل هذا الاختبار؟', icon: 'error', showCancelButton: true, confirmButtonText: 'احذف', confirmButtonColor: '#ef4444', cancelButtonText: 'إلغاء' }).then(async (r) => {
+                if(r.isConfirmed) {
+                    const s = window.allStudentsData.find(x => x.barcode === barcode); let arr = [...s.grades]; arr.splice(index, 1);
+                    await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { grades: arr });
+                    Swal.fire({toast:true, position:'top', icon:'success', title:'تم الحذف', showConfirmButton:false, timer:1000});
+                    setTimeout(() => openManageGrades(barcode), 900);
+                }
+            });
+        };
+
+        // ================= السجل السري الشهري =================
+        window.openSecretRecord = function(barcode) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode); if (!s) return;
+            window.currentOpenedStudentData = s; document.getElementById("rpStudentName").innerText = s.student_name;
+            const tabsContainer = document.getElementById("srMonthsTabs"); if(!tabsContainer) return; tabsContainer.innerHTML = '';
+
+            if(!s.grades || s.grades.length === 0) {
+                document.getElementById("rpMonthTitle").innerText = "";
+                document.getElementById("rpTableBody").innerHTML = `<tr><td colspan="4" style="padding:15px; color:gray; font-weight:bold;">لا يوجد سجل درجات للطالب حتى الآن</td></tr>`;
+                document.getElementById("secretRecordModal").classList.add("show"); return;
+            }
+
+            let monthsSet = new Set();
+            s.grades.forEach(g => {
+                if(g.iso_date) { monthsSet.add(g.iso_date.substring(0, 7)); }
+                else if(g.date) { let parts = g.date.split(' '); if(parts.length >= 3) monthsSet.add(parts[1] + " " + parts[2]); }
+            });
+            let monthsArr = Array.from(monthsSet).sort().reverse();
+
+            monthsArr.forEach((monthKey, index) => {
+                let monthName = monthKey;
+                if(monthKey.includes('-')) {
+                    let parts = monthKey.split('-'); if(parts.length === 2) {
+                        let d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+                        if (!isNaN(d.getTime())) monthName = d.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+                    }
+                }
+                tabsContainer.innerHTML += `<button class="month-btn ${index === 0 ? 'active' : ''}" onclick="loadMonthReport('${monthKey}', '${monthName}', this)">${monthName}</button>`;
+            });
+
+            if(monthsArr.length > 0) {
+                let firstMonthKey = monthsArr[0]; let firstMonthName = firstMonthKey;
+                if(firstMonthKey.includes('-')) {
+                    let firstParts = firstMonthKey.split('-'); if(firstParts.length === 2) {
+                        let df = new Date(parseInt(firstParts[0]), parseInt(firstParts[1]) - 1, 1);
+                        if (!isNaN(df.getTime())) firstMonthName = df.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+                    }
+                }
+                loadMonthReport(firstMonthKey, firstMonthName);
+            }
+            document.getElementById("secretRecordModal").classList.add("show");
+        };
+
+        window.loadMonthReport = function(monthKey, monthNameText, btnElement = null) {
+            if(btnElement) { document.querySelectorAll(".month-btn").forEach(b => b.classList.remove("active")); btnElement.classList.add("active"); }
+            document.getElementById("rpMonthTitle").innerText = `عن شهر: ${monthNameText}`;
+            const tbody = document.getElementById("rpTableBody"); if(!tbody) return; tbody.innerHTML = '';
+
+            let monthGrades = window.currentOpenedStudentData.grades.filter(g => {
+                if(g.iso_date && g.iso_date.startsWith(monthKey)) return true;
+                if(g.date && g.date.includes(monthKey)) return true;
+                return false;
+            });
+
+            if (monthGrades.length === 0) { tbody.innerHTML = `<tr><td colspan="4" style="padding:15px; color:gray; font-weight:bold;">لا يوجد سجل للطالب في هذا الشهر</td></tr>`; return; }
+
+            monthGrades.forEach(g => {
+                let statusText = "", gradeText = "-";
+                if(g.status === 'absent') { statusText = "غائب (0%)"; gradeText = "0"; }
+                else if(g.status === 'skipped') { statusText = "إعفاء"; }
+                else { statusText = "حضر"; gradeText = `${g.grade} / ${g.max}`; }
+                tbody.innerHTML += `<tr><td style="direction:rtl;">${g.date}</td><td>${g.type}</td><td style="color:${g.status==='absent'?'red':(g.status==='skipped'?'orange':'green')};">${statusText}</td><td style="direction:ltr;">${gradeText}</td></tr>`;
+            });
+        };
+        window.closeSecretModal = function() { document.getElementById("secretRecordModal").classList.remove("show"); };
+
+        window.downloadSecretRecordAsImage = function() {
+            let node = document.getElementById('reportPaperContent');
+            html2canvas(node, { scale: 2, backgroundColor: "#ffffff" }).then(canvas => {
+                let link = document.createElement('a'); link.download = `سجل_${window.currentOpenedStudentData.student_name}.png`; link.href = canvas.toDataURL('image/png'); link.click();
+            });
+        };
+
+        window.printSecretRecord = function() {
+            let tName = window.globalTeacherName || "منظومة الإدارة السحابية";
+            let tPhoto = document.getElementById('headerTeacherPhoto')?.src || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+            let content = document.getElementById('reportPaperContent').innerHTML;
+
+            let oldPrint = document.getElementById('tempMobilePrint');
+            if (oldPrint) oldPrint.remove();
+
+            let printDiv = document.createElement('div');
+            printDiv.id = 'tempMobilePrint';
+            printDiv.innerHTML = `
+                <style>
+                    @media screen { #tempMobilePrint { display: none !important; } }
+                    @media print {
+                        body > * { display: none !important; }
+                        body > #tempMobilePrint { display: block !important; position: absolute; left: 0; top: 0; width: 100%; background: #fff; padding: 20px; z-index: 999999; color: #000; }
+                        @page { size: A4 portrait !important; margin: 10mm !important; }
+                        .print-mobile-header { display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px; }
+                        .print-mobile-header img { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #000; object-fit: cover; margin-left: 14px; }
+                        .print-mobile-header h2 { margin: 0; font-size: 18px; font-weight: 900; color: #000; }
+                        .print-mobile-header p { margin: 4px 0 0 0; font-size: 13px; color: #000; font-weight: bold; }
+                        table { width: 100%; border-collapse: collapse; text-align: center; margin-top:15px; font-size: 13px; color: #000; }
+                        th, td { border: 1px solid #000; padding: 8px; color: #000; }
+                        th { background: #fff !important; border-bottom: 2px solid #000; }
+                    }
+                </style>
+                <div class="print-mobile-header">
+                    <img src="${tPhoto}" alt="Logo">
+                    <div>
+                        <h2>${tName}</h2>
+                        <p>السجل السري لدرجات وتقييم الطالب</p>
+                    </div>
+                </div>
+                ${content}
+            `;
+            document.body.appendChild(printDiv);
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => { document.getElementById('tempMobilePrint')?.remove(); }, 1000);
+            }, 300);
+        };
+
+        window.sendSecretRecordWhatsApp = function() {
+            let stu = window.currentOpenedStudentData; let phone = (stu.parent_phone || stu.phone || "").trim();
+            if(!phone) { Swal.fire({ icon: 'error', title: 'تنبيه هام', text: 'قم بتسجيل رقم الطالب أولاً!', confirmButtonText: 'حسناً', confirmButtonColor: '#ef4444' }); return; }
+            let monthTitle = document.getElementById("rpMonthTitle").innerText;
+            let msg = `📄 تقرير درجات الطالب/ة: *${stu.student_name}*\n${monthTitle}\n\n`;
+            let rows = document.getElementById("rpTableBody").querySelectorAll("tr");
+            if(rows.length > 0 && !rows[0].innerText.includes('لا يوجد')) {
+                rows.forEach(row => { let cols = row.querySelectorAll("td"); if(cols.length === 4) { msg += `🗓 ${cols[0].innerText} | ${cols[1].innerText} | ${cols[2].innerText} | الدرجة: ${cols[3].innerText}\n`; } });
+            } else { msg += "لا توجد درجات مسجلة.\n"; }
+            if (window.globalTeacherPhone) msg += `\nللتواصل: ${window.globalTeacherPhone}`;
+            window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        // ================= لوحة الشرف المطوّرة (فلتر مجموعة + نسبة تكريم + يوم أو شهر كامل) =================
+        window.openHonorBoard = function() {
+            const curIso = getActiveExamDate();
+            const curMonth = curIso.slice(0, 7);
+            const activeGrp = document.getElementById('groupFilter')?.value || '';
+            const gOpts = '<option value="">كل المجموعات</option>' + window.allGroupsData.map(g => `<option value="${g.id}" ${g.id === activeGrp ? 'selected' : ''}>${g.name}</option>`).join('');
+
+            Swal.fire({
+                title: '🏆 لوحة شرف المتفوقين',
+                html: `
+                    <div style="text-align:right; font-family:'Cairo';">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:6px;">
+                            <select id="hbModeFilter" class="form-input" onchange="window.toggleHonorBoardMode()">
+                                <option value="day">امتحان يوم محدد</option>
+                                <option value="month">أبطال الشهر (بالمتوسط)</option>
+                            </select>
+                            <select id="hbThresholdFilter" class="form-input" onchange="window.renderHonorBoardList()">
+                                <option value="85">85% فأكثر</option>
+                                <option value="90" selected>90% فأكثر</option>
+                                <option value="95">95% فأكثر</option>
+                                <option value="100">100% (النهائية)</option>
+                            </select>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:6px;">
+                            <input type="date" id="hbDateFilter" class="form-input" value="${curIso}" onchange="window.renderHonorBoardList()">
+                            <input type="month" id="hbMonthFilter" class="form-input" value="${curMonth}" onchange="window.renderHonorBoardList()" style="display:none;">
+                            <select id="hbGroupFilter" class="form-input" onchange="window.renderHonorBoardList()">${gOpts}</select>
+                        </div>
+                        <input type="text" id="hbSearchFilter" class="form-input" placeholder="بحث بالاسم أو الكود..." oninput="window.renderHonorBoardList()" style="margin-bottom:8px;">
+                        <div id="honorBoardResults" style="max-height:38vh; overflow-y:auto; padding:3px;"></div>
+                        <button onclick="window.openPrintOverlay()" style="width:100%; background:var(--btn-blue); color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:12px; margin-top:8px;"><i class="fa-solid fa-print"></i> عرض وطباعة شهادات الكل (<span id="hbPrintCount">0</span>)</button>
+                    </div>
+                `,
+                showConfirmButton: false, showCloseButton: true,
+                didOpen: () => { window.renderHonorBoardList(); }
+            });
+        };
+
+        window.toggleHonorBoardMode = function() {
+            const mode = document.getElementById('hbModeFilter')?.value || 'day';
+            document.getElementById('hbDateFilter').style.display = mode === 'day' ? 'block' : 'none';
+            document.getElementById('hbMonthFilter').style.display = mode === 'month' ? 'block' : 'none';
+            window.renderHonorBoardList();
+        };
+
+        window.renderHonorBoardList = function() {
+            const mode = document.getElementById('hbModeFilter')?.value || 'day';
+            const threshold = Number(document.getElementById('hbThresholdFilter')?.value) || 90;
+            const grp = document.getElementById('hbGroupFilter')?.value || '';
+            const searchQ = (document.getElementById('hbSearchFilter')?.value || '').trim().toLowerCase();
+            const container = document.getElementById('honorBoardResults');
+            const cntSpan = document.getElementById('hbPrintCount');
+            if(!container) return;
+
+            let honorList = [];
+            const candidates = window.allStudentsData.filter(s => {
+                if (s.is_suspended || !Array.isArray(s.grades)) return false;
+                if (grp && s.group_id !== grp) return false;
+                if (searchQ && !(s.student_name || '').toLowerCase().includes(searchQ) && !(s.barcode || '').includes(searchQ)) return false;
+                return true;
+            });
+
+            if (mode === 'day') {
+                const checkDate = document.getElementById('hbDateFilter').value;
+                candidates.forEach(s => {
+                    const g = getGradeRecordOnDate(s, checkDate);
+                    if (g && g.status === 'tested' && Number(g.max) > 0) {
+                        const pct = Math.round((Number(g.grade) / Number(g.max)) * 100);
+                        if (pct >= threshold) {
+                            honorList.push({ barcode: s.barcode, name: s.student_name, group: s.group_name, scoreLabel: `${g.grade} / ${g.max}`, percent: pct });
+                        }
+                    }
+                });
+            } else {
+                const monthPrefix = document.getElementById('hbMonthFilter').value; // YYYY-MM
+                candidates.forEach(s => {
+                    const mGrades = s.grades.filter(g => g && g.iso_date && g.iso_date.startsWith(monthPrefix) && (g.status === 'tested' || g.status === 'absent'));
+                    if (mGrades.length === 0) return;
+                    let sumPct = 0, cnt = 0;
+                    mGrades.forEach(g => {
+                        if (g.status === 'tested' && Number(g.max) > 0) { sumPct += (Number(g.grade) / Number(g.max)) * 100; cnt++; }
+                        else if (g.status === 'absent') { sumPct += 0; cnt++; }
+                    });
+                    if (cnt === 0) return;
+                    const avg = Math.round(sumPct / cnt);
+                    if (avg >= threshold) {
+                        honorList.push({ barcode: s.barcode, name: s.student_name, group: s.group_name, scoreLabel: `متوسط ${avg}% (${cnt} امتحان)`, percent: avg });
+                    }
+                });
+            }
+
+            honorList.sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name, 'ar'));
+            window.eliteStudentsForPrint = honorList;
+            if (cntSpan) cntSpan.innerText = honorList.length;
+
+            if(honorList.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:18px; color:#cbd5e1; font-weight:bold; font-size:12px;">لا يوجد طلاب حققوا ${threshold}% فأكثر في هذه الفترة.</div>`;
+                return;
+            }
+
+            container.innerHTML = honorList.map((s, index) => {
+                let badge = index === 0 ? '🥇' : (index === 1 ? '🥈' : (index === 2 ? '🥉' : '🏅'));
+                return `
+                    <div style="background:#0f172a; padding:8px 10px; border-radius:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; border: 1px solid #334155; cursor:pointer;" onclick="window.openExamCertificate('${s.barcode}')">
+                        <div><strong style="color:#fff; font-size:12px; font-weight:900;">${s.name}</strong><div style="font-size:9px; color:#94a3b8; margin-top:2px; font-weight:bold;">${s.group || 'بدون'}</div></div>
+                        <div style="display:flex; align-items:center; gap:8px;"><span style="color:var(--btn-green); font-weight:900; font-size:11px; direction:ltr;">${s.scoreLabel}</span><span style="font-size:14px;">${badge}</span></div>
+                    </div>`;
+            }).join('');
+        };
+
+        // ================= الطباعة المجمعة للشهادات =================
+        window.openPrintOverlay = function() {
+            if(!window.eliteStudentsForPrint || window.eliteStudentsForPrint.length === 0) {
+                Swal.fire({toast:true, position:'top', icon:'info', title:'لا يوجد طلاب لطباعة شهاداتهم', showConfirmButton:false, timer:2000});
+                return;
+            }
+            const area = document.getElementById('printPagesArea');
+            let bgUrl = window.activeCertUrl || 'https://www.transparenttextures.com/patterns/old-wall.png';
+            let config = window.certLayoutConfig || {};
+            let x = config.x || 50;
+            let y = config.y || 50;
+            let baseSize = config.size || 30;
+
+            let certWidthOnScreen = window.innerWidth * 0.95;
+            if(certWidthOnScreen > 800) certWidthOnScreen = 800;
+            let scaleFactor = certWidthOnScreen / 1122;
+            let printFontSize = baseSize * (1122 / certWidthOnScreen);
+
+            let html = `<div id="printScaleWrapper" style="transform: scale(${scaleFactor}); transform-origin: top center; display: flex; flex-direction: column; gap: 40px;">`;
+            window.eliteStudentsForPrint.forEach(stu => {
+                html += `
+                    <div class="cert-page-wrapper" style="background-image: url('${bgUrl}');">
+                        <div class="cert-name-print" style="left: ${x}%; top: ${y}%; font-size: ${printFontSize}px;">${stu.name}</div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            area.innerHTML = html;
+            document.getElementById('printOverlayContainer').style.display = 'block';
+            Swal.close();
+        };
+
+        window.closePrintOverlay = function() { document.getElementById('printOverlayContainer').style.display = 'none'; };
+
+        window.executeSystemPrint = function() {
+            document.body.classList.remove('printing-ranking');
+            document.body.classList.add('printing-certs');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => document.body.classList.remove('printing-certs'), 1000);
+            }, 150);
+        };
+
+        window.executePDFDownload = function() {
+            const wrapper = document.getElementById('printScaleWrapper');
+            wrapper.style.transform = 'scale(1)';
+            html2pdf().from(wrapper).set({
+                margin: 0, filename: 'شهادات_المتفوقين.pdf',
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            }).save().then(() => {
+                let certWidthOnScreen = window.innerWidth * 0.95;
+                if(certWidthOnScreen > 800) certWidthOnScreen = 800;
+                wrapper.style.transform = `scale(${certWidthOnScreen / 1122})`;
+            });
+        };
+
+        // ================= إدارة الشهادة الفردية =================
+        window.openExamCertificate = function(barcode) {
+            Swal.close(); const s = window.allStudentsData.find(x => x.barcode === barcode); if(!s) return;
+            window.currentCertData = s;
+
+            document.getElementById('certDraggableName').innerText = s.student_name;
+            document.getElementById('singleCertModal').style.display = 'flex';
+
+            let nameEl = document.getElementById('certDraggableName');
+            nameEl.style.left = (window.certLayoutConfig.x || 50) + '%';
+            nameEl.style.top = (window.certLayoutConfig.y || 50) + '%';
+            nameEl.style.fontSize = (window.certLayoutConfig.size || 30) + 'px';
+            document.getElementById('fontSizeSlider').value = window.certLayoutConfig.size || 30;
+
+            if (window.activeCertUrl) { document.getElementById('certCaptureArea').style.backgroundImage = `url('${window.activeCertUrl}')`; }
+        };
+
+        window.closeExamCertificate = function() { document.getElementById('singleCertModal').style.display = 'none'; };
+        window.updateCertFontSize = function(val) { document.getElementById('certDraggableName').style.fontSize = val + 'px'; };
+
+        window.saveCertLayout = function() {
+            let nameEl = document.getElementById('certDraggableName');
+            let x = parseFloat(nameEl.style.left) || 50; let y = parseFloat(nameEl.style.top) || 50; let size = parseFloat(nameEl.style.fontSize) || 30;
+            window.certLayoutConfig = { x, y, size };
+            updateDoc(doc(db, "centers_auth", currentCenterId), { cert_name_config: window.certLayoutConfig })
+            .then(() => Swal.fire({toast:true, position:'top', icon:'success', title:'تم حفظ الأبعاد سحابياً بنجاح', timer:1500, showConfirmButton:false}));
+        };
+
+        window.downloadCertImage = function() {
+            let node = document.getElementById('certCaptureArea');
+            html2canvas(node, { scale: 2, useCORS: true, backgroundColor: null }).then(canvas => {
+                let link = document.createElement('a'); link.download = `شهادة_${window.currentCertData.student_name}.png`;
+                link.href = canvas.toDataURL('image/png'); link.click();
+            });
+        };
+
+        window.sendCertWhatsApp = function() {
+            let stu = window.currentCertData; let phone = (stu.parent_phone || stu.phone || "").trim();
+            if(!phone) { Swal.fire('خطأ', 'لا يوجد رقم مسجل لهذا الطالب', 'error'); return; }
+            let msg = encodeURIComponent(`🏆 نبارك للطالب/ة المتميز/ة: ${stu.student_name} التفوق والتميز الباهر في منظومة ${window.globalTeacherName}! ✨`);
+            window.open(`https://wa.me/2${phone}?text=${msg}`, '_blank');
+        };
+
+        // تفعيل السحب اللمسي الحر
+        setTimeout(() => {
+            const dragName = document.getElementById('certDraggableName');
+            const certContainer = document.getElementById('certCaptureArea');
+            if(dragName && certContainer) {
+                let isDragging = false; let startX, startY, initialX, initialY;
+                const startDrag = (e) => {
+                    isDragging = true;
+                    let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    startX = clientX; startY = clientY;
+                    initialX = parseFloat(dragName.style.left) || 50; initialY = parseFloat(dragName.style.top) || 50;
+                    if(e.cancelable) e.preventDefault();
+                };
+                const doDrag = (e) => {
+                    if (!isDragging) return;
+                    let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    let dx = clientX - startX; let dy = clientY - startY;
+                    let rect = certContainer.getBoundingClientRect();
+                    let percentX = initialX + (dx / rect.width) * 100;
+                    let percentY = initialY + (dy / rect.height) * 100;
+                    if(percentX >= 0 && percentX <= 100) dragName.style.left = percentX + '%';
+                    if(percentY >= 0 && percentY <= 100) dragName.style.top = percentY + '%';
+                };
+                const stopDrag = () => { isDragging = false; };
+                dragName.addEventListener('mousedown', startDrag); dragName.addEventListener('touchstart', startDrag, {passive: false});
+                document.addEventListener('mousemove', doDrag); document.addEventListener('touchmove', doDrag, {passive: false});
+                document.addEventListener('mouseup', stopDrag); document.addEventListener('touchend', stopDrag);
+            }
+        }, 800);
+    </script>
+</body>
+</html>
