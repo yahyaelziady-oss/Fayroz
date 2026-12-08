@@ -1,0 +1,2899 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منظومة الإدارة السحابية - المجموعات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="notifier.js"></script>
+    <script src="permissions.js"></script>
+
+    <script>
+        const currentCenterId = sessionStorage.getItem("activeCenterId");
+        if (!currentCenterId) { window.location.href = "index.html"; }
+    </script>
+
+    <style>
+        :root {
+            --bg-dark: #121826; --bg-nav: #1e2532; --text-main: #ffffff; --text-muted: #94a3b8;
+            --btn-blue: #2563eb; --btn-purple: #8b5cf6; --btn-orange: #f59e0b;
+            --btn-green: #10b981; --btn-red: #ef4444; --btn-cyan: #0ea5e9; --btn-gold: #fbbf24;
+            --border: #2d3748; --input-bg: #0f141e; --card-bg: #1a1f2c;
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark); color: var(--text-main); max-width: 500px; margin: 0 auto;
+            min-height: 100vh; position: relative; padding-bottom: 80px; box-shadow: 0 0 25px rgba(0,0,0,0.6); overflow-x: hidden;
+        }
+
+        /* تعديلات الـ SweetAlert (ثيم داكن موحد) */
+        div:where(.swal2-container) { z-index: 99999 !important; }
+        div:where(.swal2-container) div:where(.swal2-popup) { background-color: #1e293b !important; border-radius: 14px !important; box-shadow: 0 10px 40px rgba(0,0,0,0.6) !important; border: 1px solid #334155 !important; width: 95% !important; max-width: 400px !important; padding: 15px 12px !important; color: #f8fafc !important; }
+        div:where(.swal2-container) h2:where(.swal2-title) { color: #ffffff !important; font-weight: 900 !important; font-size: 16px !important; margin-bottom: 10px; }
+        div:where(.swal2-container) div:where(.swal2-html-container) { color: #e2e8f0 !important; font-weight: 700 !important; font-size: 12px !important; line-height: 1.6; margin: 0 !important; text-align: right; }
+        .swal2-html-container h4[style*="#0f172a"] { color: #e2e8f0 !important; }
+        .swal2-input, .swal2-select, .swal2-textarea { background-color: #0f141e !important; color: #ffffff !important; border: 1px solid #334155 !important; padding: 8px 10px !important; font-size: 12px !important; border-radius: 8px !important; margin: 6px auto !important; height: auto !important; width: 100% !important; font-family: 'Cairo', sans-serif !important; }
+
+        .swal-form-group { margin-bottom: 8px; text-align: right; }
+        .swal-form-group label { display: block; color: #cbd5e1; font-weight: 700; font-size: 11px; margin-bottom: 4px; }
+        .swal-form-group input, .swal-form-group select { width: 100%; padding: 8px 10px; background-color: #0f141e; border: 1px solid #334155; border-radius: 6px; color: white; font-size: 12px; font-weight: 600; outline: none; }
+        .swal-form-row { display: flex; gap: 8px; }
+        .swal-form-col { flex: 1; }
+
+        /* الهيدر */
+        .top-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .menu-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: white; min-width: 32px; height: 32px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .profile-pic { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--btn-purple); }
+        .net-status { position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background-color: var(--btn-green); border: 2px solid var(--bg-nav); z-index: 10; display: flex; justify-content: center; align-items: center;}
+
+        .profile-info { display: flex; flex-direction: column; justify-content: center; text-align: right;}
+        .profile-info h1 { font-size: 13px; font-weight: 800; color: #ffffff; margin-bottom: 0;}
+        .profile-info p { font-size: 9px; color: var(--text-muted); font-weight: 600; margin:0;}
+        .header-left { display: flex; align-items: center; }
+        .today-classes-btn { background: linear-gradient(135deg, #4f46e5, #3b82f6); border: none; color: white; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none;}
+
+        /* الأقسام العلوية */
+        .section-card { background: var(--card-bg); border-radius: 12px; padding: 10px; border: 1px solid var(--border); margin: 10px 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .section-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 5px; display: flex; justify-content: space-between; color: #fff;}
+        .badge { background: var(--btn-blue); color: white; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: bold; }
+
+        .form-input { width: 100%; padding: 8px 12px; background-color: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; color: white; font-size: 12px; outline: none; transition: 0.3s; }
+        .form-input:focus { border-color: var(--btn-blue); }
+
+        .action-btn { width: 100%; padding: 10px; border-radius: 8px; border: none; color: white; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; transition: 0.2s;}
+        .action-btn:active { transform: scale(0.95); }
+        .bg-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); }
+        .bg-purple { background: linear-gradient(135deg, #8b5cf6, #c084fc); }
+
+        /* تبويبات فلترة حصص اليوم */
+        .groups-filter-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+        .grp-tab-btn {
+            background: var(--input-bg); border: 1px solid var(--border); color: var(--text-muted);
+            padding: 7px 6px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 5px; transition: 0.2s;
+        }
+        .grp-tab-btn.active { background: var(--btn-blue); color: #fff; border-color: var(--btn-blue); box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35); }
+        .grp-tab-btn.active.tab-today { background: linear-gradient(135deg, #10b981, #059669); border-color: #10b981; }
+
+        /* كروت المجموعات */
+        .rooms-grid { display: flex; flex-direction: column; gap: 10px; }
+        .room-card { background: linear-gradient(145deg, var(--card-bg), #121826); border: 1px solid var(--border); border-right: 4px solid var(--btn-blue); border-radius: 10px; padding: 12px; cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; }
+        .room-card.is-today-room { border-right-color: var(--btn-green); }
+
+        .room-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 6px; }
+        .room-header h4 { font-size: 14px; font-weight: 900; color: #fff; margin: 0; display: flex; align-items: center; gap: 6px;}
+
+        .today-pill-badge { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); padding: 2px 7px; border-radius: 12px; font-size: 9px; font-weight: 900; white-space: nowrap; }
+        .ann-active-badge { background: rgba(14, 165, 233, 0.16); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); padding: 2px 6px; border-radius: 12px; font-size: 9px; font-weight: 900; white-space: nowrap; }
+
+        .room-pricing { font-size: 10px; color: var(--text-muted); margin-bottom: 8px; display: flex; gap: 6px; font-weight: 700; flex-wrap: wrap;}
+        .room-pricing span { background: rgba(16, 185, 129, 0.1); color: var(--btn-green); padding: 3px 6px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.2);}
+        .room-pricing span.month-sessions-pill { background: rgba(139, 92, 246, 0.14); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.35); }
+
+        .schedules-list { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px;}
+        .schedule-badge { background: rgba(251, 191, 36, 0.1); border: 1px solid var(--btn-gold); color: var(--btn-gold); padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: 900; display: flex; align-items: center; gap: 4px;}
+
+        .room-capacity { background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 6px 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; gap: 6px; flex-wrap: wrap; }
+        .room-fin-pills { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+        .room-collected-badge { background: rgba(16, 185, 129, 0.14); color: #34d399; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 900; }
+        .room-total-badge { background: rgba(59, 130, 246, 0.1); color: #93c5fd; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.3); font-weight: 900; }
+
+        /* أزرار كارت المجموعة المختصرة والنظيفة (3 أزرار فقط) */
+        .room-actions-clean { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border); }
+        .btn-mini { border: 1px solid var(--border); color: #fff; padding: 8px 4px; border-radius: 7px; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 11px; font-weight: 900; transition: 0.2s; gap: 4px; }
+        .btn-mini:active { transform: scale(0.94); }
+        .btn-enter-room { background: linear-gradient(135deg, #2563eb, #3b82f6); border-color: #3b82f6; color: #fff; }
+        .btn-ann-room { background: rgba(14, 165, 233, 0.15); color: #38bdf8; border-color: rgba(14, 165, 233, 0.35); }
+        .btn-manage-room { background: rgba(148, 163, 184, 0.12); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.35); }
+
+        /* قائمة إدارة المجموعة داخل النافذة */
+        .manage-menu-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+        .manage-menu-btn {
+            width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid #334155;
+            background: #0f141e; color: #f8fafc; font-family: 'Cairo'; font-size: 12px; font-weight: 800;
+            cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: 0.2s;
+        }
+        .manage-menu-btn:active { transform: scale(0.98); }
+        .manage-menu-btn .mm-left { display: flex; align-items: center; gap: 8px; }
+        .manage-menu-btn.mm-danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+
+        /* نموذج الإضافة */
+        .form-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10001; display: none; justify-content: center; align-items: center; }
+        .form-modal-overlay.show { display: flex; }
+        .form-modal-box { background: var(--bg-dark); width: 95%; max-width: 400px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.7); }
+        .fm-header { padding: 10px; background: var(--bg-nav); font-weight: 900; font-size: 14px; border-bottom: 1px solid var(--border); color: #fff; text-align: center; }
+        .fm-body { padding: 12px; max-height: 65vh; overflow-y: auto; }
+        .fm-group { margin-bottom: 10px; }
+        .fm-label { display: block; margin-bottom: 4px; font-size: 11px; color: var(--text-muted); font-weight: 700; }
+        .fm-input { width: 100%; padding: 8px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; color: white; font-family: 'Cairo'; font-size: 12px; outline: none;}
+        .fm-row { display: flex; gap: 8px; }
+        .fm-col { flex: 1; }
+        .fm-dashed-box { border: 1px dashed var(--border); padding: 10px; border-radius: 6px; margin-top: 8px; background: rgba(255,255,255,0.02);}
+        .fm-dashed-title { margin-bottom: 8px; font-size: 12px; color: var(--btn-gold); font-weight: 900;}
+        .fm-btn-add { background: rgba(59, 130, 246, 0.2); border: 1px solid var(--btn-blue); color: var(--btn-blue); padding: 8px; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .fm-schedules-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+        .fm-tag { background: #1e2532; border: 1px solid #334155; padding: 4px 8px; border-radius: 15px; font-size: 10px; display: flex; align-items: center; gap: 6px; color: #fff; font-weight: bold;}
+        .del-icon { color: var(--btn-red); cursor: pointer; font-size: 12px;}
+        .fm-footer { padding: 10px; background: var(--bg-nav); border-top: 1px solid var(--border); display: flex; gap: 8px; }
+        .fm-btn-save { flex: 2; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 900; font-size: 12px;}
+        .fm-btn-cancel { flex: 1; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 900; font-size: 12px;}
+
+        /* الغرفة الذكية */
+        .cr-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 10000; display: none; flex-direction: column; justify-content: flex-end; }
+        .cr-modal { background: var(--bg-dark); width: 100%; max-width: 500px; margin: 0 auto; height: 98vh; border-radius: 15px 15px 0 0; display: flex; flex-direction: column; overflow: hidden; transform: translateY(100%); transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .cr-modal.open { transform: translateY(0); }
+
+        .cr-header-top { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: #151a23; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .cr-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
+        .cr-title { font-size: 13px; font-weight: 900; color: #fff; margin: 0;}
+        .room-status-badge { font-size: 9px; font-weight: 800; padding: 3px 6px; border-radius: 6px; border: 1px solid transparent; display: flex; align-items: center; gap: 4px;}
+        .cr-header-btns { display: flex; align-items: center; gap: 6px; }
+        .btn-compact-toggle {
+            background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);
+            height: 28px; padding: 0 8px; border-radius: 6px; font-size: 10px; font-weight: 800; cursor: pointer;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .btn-compact-toggle.active { background: var(--btn-blue); color: #fff; border-color: var(--btn-blue); }
+        .cr-close-btn { background: rgba(239, 68, 68, 0.1); color: var(--btn-red); border: none; width: 28px; height: 28px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+
+        .session-info-bar { display: flex; justify-content: space-between; align-items: center; background: #1e2532; padding: 6px 10px; border-bottom: 1px dashed var(--border); flex-shrink: 0; gap: 5px; flex-wrap: wrap; }
+        .info-badge { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; color: #fff; background: rgba(59, 130, 246, 0.15); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.3); position: relative; cursor: pointer;}
+        .info-badge.btn-prev-sessions { background: rgba(139, 92, 246, 0.16); border-color: rgba(139, 92, 246, 0.4); color: #d8b4fe; }
+        .hidden-date-input { position: absolute; opacity: 0; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
+
+        /* شريط عنوان المحاضرة */
+        .lecture-title-bar {
+            display: flex; align-items: center; gap: 5px; padding: 6px 10px;
+            background: #151b28; border-bottom: 1px solid var(--border); flex-shrink: 0;
+        }
+        .lecture-title-input {
+            flex: 1; background: #0f141e; border: 1px solid #334155; color: #fbbf24;
+            border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 800; outline: none;
+        }
+        .lecture-title-input::placeholder { color: #64748b; font-weight: 700; }
+        .lecture-title-input:focus { border-color: var(--btn-gold); }
+        .btn-stamp-lecture {
+            background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fbbf24; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 900;
+            cursor: pointer; white-space: nowrap;
+        }
+
+        .cr-tools { padding: 7px 10px; background: #1a1f2c; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .search-row { display: flex; gap: 5px; width: 100%; }
+        .cr-search-box { flex: 2; padding: 6px 9px; background: #0f141e; border: 1px solid #334155; border-radius: 6px; color: white; font-size: 11px; outline: none; min-width: 0; }
+        .btn-scanner-compact {
+            background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none;
+            border-radius: 6px; padding: 0 9px; font-size: 10px; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; gap: 4px; white-space: nowrap;
+        }
+        .btn-toggle-tools {
+            background: #0f141e; border: 1px solid #334155; color: #fbbf24;
+            border-radius: 6px; padding: 0 8px; font-size: 10px; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; gap: 4px; white-space: nowrap; transition: 0.2s;
+        }
+        .btn-toggle-tools.open { background: rgba(251, 191, 36, 0.15); border-color: #fbbf24; }
+
+        .filters-wrap { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding-bottom: 2px; scrollbar-width: none; }
+        .filters-wrap::-webkit-scrollbar { display: none; }
+        .filter-pill { flex: 0 0 auto; padding: 4px 9px; border-radius: 12px; background: #121826; border: 1px solid #334155; color: var(--text-muted); font-size: 9px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .filter-pill.active { background: var(--btn-blue); color: white; border-color: var(--btn-blue); }
+        .filter-pill.active[onclick*="not_dealt"] { background: var(--btn-orange); border-color: var(--btn-orange); color:#000; }
+
+        /* درج الأدوات الإضافية القابل للطي */
+        .cr-extra-drawer { display: none; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed #2d3748; }
+        .cr-extra-drawer.show { display: flex; }
+        .cr-bulk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #0f141e; padding: 5px; border-radius: 6px; border: 1px solid #2d3748;}
+        .bulk-btn { padding: 6px 4px; border-radius: 5px; font-size: 9px; font-weight: 800; cursor: pointer; background: #1a1f2c; border: 1px solid #334155; display: flex; justify-content: center; align-items: center; gap: 4px; }
+        .b-pres { color: #34d399; } .b-abs { color: #f87171; } .b-rem-abs { grid-column: 1 / -1; color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.12); }
+        .b-hw { color: #60a5fa; } .b-nohw { color: #fbbf24; }
+        .btn-random { flex: 1; background: linear-gradient(135deg, var(--btn-purple), #6d28d9); color: white; border: none; border-radius: 6px; font-weight: 900; font-size: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; padding: 7px; }
+        .drawer-row { display: flex; gap: 5px; align-items: center; width: 100%; }
+        .cr-sort-select { flex: 1; background: #0f141e; border: 1px solid #334155; color: #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 10px; font-weight: 800; outline: none; }
+        .btn-quiz-toggle {
+            background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(168, 85, 247, 0.45);
+            color: #d8b4fe; border-radius: 6px; padding: 6px 9px; font-size: 10px; font-weight: 900;
+            cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 4px;
+        }
+        .btn-quiz-toggle.active { background: #8b5cf6; color: #fff; border-color: #a78bfa; }
+
+        /* شريط التراجع (Undo) عن الإجراءات الجماعية */
+        .undo-banner {
+            display: none; align-items: center; justify-content: space-between; gap: 8px;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.16));
+            border-bottom: 1px solid rgba(245, 158, 11, 0.45); padding: 6px 12px; flex-shrink: 0;
+            font-size: 11px; font-weight: 800; color: #fde68a;
+        }
+        .undo-banner.show { display: flex; }
+        .btn-undo-action {
+            background: #fbbf24; color: #0f172a; border: none; border-radius: 6px;
+            padding: 4px 10px; font-size: 10px; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; gap: 4px; white-space: nowrap;
+        }
+
+        /* شريط وضع الكويز النشط */
+        .quiz-active-banner {
+            display: none; align-items: center; justify-content: space-between; gap: 6px;
+            background: rgba(139, 92, 246, 0.16); border-bottom: 1px solid rgba(139, 92, 246, 0.4);
+            padding: 5px 12px; flex-shrink: 0; font-size: 10px; font-weight: 800; color: #e9d5ff;
+        }
+        .quiz-active-banner.show { display: flex; }
+
+        /* منطقة التمرير والطلاب داخل الغرفة */
+        .cr-body { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+        .desk-card { background: #1a1f2c; border: 1px solid #2d3748; padding: 9px; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+        .desk-card.highlight { border-color: var(--btn-gold); box-shadow: 0 0 10px rgba(251, 191, 36, 0.4); transform: scale(1.01); }
+        .desk-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .stu-name { font-size: 12px; font-weight: 900; color: #fff; margin: 0; display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+        .stu-code { font-size: 9px; color: #000; background: var(--btn-gold); padding: 2px 5px; border-radius: 4px; font-weight: 900;}
+        .desk-head-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+        .btn-mini-contact {
+            width: 22px; height: 22px; border-radius: 4px; border: none; color: #fff;
+            display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 10px;
+        }
+        .btn-mini-wa { background: #16a34a; }
+        .btn-mini-call { background: #2563eb; }
+        .btn-edit-student { background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid #8b5cf6; width: 22px; height: 22px; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 10px; }
+
+        .desk-badges-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+        .desk-badges-left { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+        .abs-badge { font-size: 9px; font-weight: bold; color: var(--btn-red); background: rgba(239, 68, 68, 0.1); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(239, 68, 68, 0.3); display: inline-block;}
+        .danger-badge { background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px; border: none; cursor: pointer; font-weight: 800; font-size: 9px; animation: pulse 1.5s infinite;}
+        .missed-prev-badge { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 900; }
+
+        /* وسم الاشتراك القابل للضغط داخل الغرفة */
+        .pay-quick-pill {
+            font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 4px; cursor: pointer;
+            border: 1px solid transparent; display: inline-flex; align-items: center; gap: 3px;
+        }
+        .pay-quick-paid { background: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+        .pay-quick-unpaid { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+        .pay-quick-exempt { background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+
+        .ctrl-group { background: #121826; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.03);}
+        .ctrl-label { font-size: 8px; color: var(--text-muted); font-weight: 800; margin-bottom: 4px; display: block;}
+        .seg-row { display: flex; gap: 4px; width: 100%;}
+        .seg-btn { flex: 1; background: transparent; border: 1px solid #334155; border-radius: 4px; padding: 4px 0; font-size: 9px; font-weight: 800; color: var(--text-muted); cursor: pointer; }
+        .seg-btn.active[data-val="present"] { background: var(--btn-green); color: white; border-color: var(--btn-green); }
+        .seg-btn.active[data-val="absent"] { background: var(--btn-red); color: white; border-color: var(--btn-red); }
+        .seg-btn.active[data-val="excused"] { background: var(--btn-cyan); color: white; border-color: var(--btn-cyan); }
+        .seg-btn.active[data-val="late"] { background: #d946ef; color: white; border-color: #d946ef; }
+        .seg-btn.active[data-val="done"] { background: var(--btn-blue); color: white; border-color: var(--btn-blue); }
+        .seg-btn.active[data-val="not_done"] { background: var(--btn-orange); color: white; border-color: var(--btn-orange); }
+        .seg-btn.active[data-val="incomplete"] { background: var(--btn-purple); color: white; border-color: var(--btn-purple); }
+        .late-box { display: none; margin-top: 4px; align-items: center; gap: 4px; background: rgba(217, 70, 239, 0.1); padding: 4px; border-radius: 4px; border: 1px dashed #d946ef;}
+        .late-box.show { display: flex; }
+        .late-input { width: 45px; padding: 2px; text-align: center; border-radius: 3px; border: 1px solid #d946ef; background: var(--bg-dark); color: white; font-size: 10px; outline: none;}
+
+        /* رصد درجة الكويز السريع داخل الكارت */
+        .quiz-row {
+            display: flex; align-items: center; gap: 6px; background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 6px; padding: 5px 7px;
+        }
+        .quiz-row label { font-size: 9px; font-weight: 900; color: #d8b4fe; white-space: nowrap; }
+        .quiz-grade-input {
+            width: 58px; padding: 3px 5px; border-radius: 4px; border: 1px solid #8b5cf6;
+            background: #0f141e; color: #fff; text-align: center; font-size: 11px; font-weight: 900; outline: none;
+        }
+        .quiz-max-lbl { font-size: 10px; color: #94a3b8; font-weight: 800; direction: ltr; }
+        .btn-quiz-abs {
+            margin-right: auto; background: transparent; border: 1px solid #475569; color: #cbd5e1;
+            padding: 3px 7px; border-radius: 4px; font-size: 9px; font-weight: 800; cursor: pointer;
+        }
+        .btn-quiz-abs.active { background: #ef4444; border-color: #ef4444; color: #fff; }
+
+        /* الملاحظات وأزرار الملاحظات السريعة */
+        .note-area { width: 100%; background: #0f141e; border: 1px dashed #334155; border-radius: 4px; padding: 4px 6px; font-size: 10px; color: white; resize: none; height: 28px; outline: none;}
+        .quick-notes-row { display: flex; gap: 4px; flex-wrap: wrap; }
+        .qn-chip {
+            background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.25); color: #93c5fd;
+            padding: 2px 6px; border-radius: 10px; font-size: 8.5px; font-weight: 800; cursor: pointer; transition: 0.15s;
+        }
+        .qn-chip:active { transform: scale(0.93); background: var(--btn-blue); color: #fff; }
+
+        /* وضع العرض المضغوط داخل الغرفة */
+        .cr-body.compact-mode { gap: 5px; }
+        .cr-body.compact-mode .desk-card { padding: 6px 8px; gap: 4px; }
+        .cr-body.compact-mode .ctrl-label,
+        .cr-body.compact-mode .note-area,
+        .cr-body.compact-mode .quick-notes-row,
+        .cr-body.compact-mode .pv-mini-badge { display: none !important; }
+        .cr-body.compact-mode .ctrl-group { padding: 3px 4px; }
+        .cr-body.compact-mode .seg-btn { padding: 3px 0; font-size: 9px; }
+
+        .cr-footer-bar { padding: 8px 10px; background: #151a23; border-top: 1px solid var(--border); flex-shrink: 0; }
+
+        /* تنسيق أرقام الصفحات (Pagination) */
+        .pagination-container { display: flex; justify-content: center; gap: 6px; margin-top: 10px; padding-bottom: 15px; flex-wrap: wrap;}
+        .page-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;}
+        .page-btn.active { background: var(--btn-blue); color: white; border-color: var(--btn-blue);}
+        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* نافذة الاسكانر (يدوي + كاميرا) */
+        .scanner-modal { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.95); z-index: 10002; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+        .scanner-modal.show { display: flex; }
+        .scanner-box { background: var(--card-bg); padding: 14px; border-radius: 14px; border: 2px solid var(--btn-green); text-align: center; width: 100%; max-width: 390px; max-height: 92vh; overflow-y: auto; }
+        .scanner-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        .sc-tab-btn { background: #0f141e; border: 1px solid #334155; color: #94a3b8; padding: 7px 6px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer; }
+        .sc-tab-btn.active { background: var(--btn-green); color: #fff; border-color: var(--btn-green); }
+        .scanner-input { width: 100%; padding: 10px; font-size: 24px; letter-spacing: 10px; text-align: center; border-radius: 8px; border: 2px dashed var(--btn-green); background: #0f141e; color: #10b981; outline: none; margin: 10px 0;}
+        #roomCamReaderBox { width: 100%; min-height: 210px; border-radius: 10px; overflow: hidden; background: #000; border: 2px solid #3b82f6; margin-bottom: 8px; }
+        .scanner-live-status { background: #0f141e; border: 1px solid #334155; border-radius: 8px; padding: 8px; margin-bottom: 8px; font-size: 11px; font-weight: 800; min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
+        .scanned-log { background: #0f141e; height: 130px; overflow-y: auto; border-radius: 8px; padding: 8px; text-align: right; font-size: 11px; color: #fff; border: 1px solid #2d3748; }
+
+        /* شريط التنقل السفلي الثابت للبرنامج */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px;
+            background-color: var(--bg-nav); display: flex; justify-content: space-around; align-items: center;
+            height: 65px; border-top: 1px solid rgba(255,255,255,0.05); z-index: 9999; box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); cursor: pointer; text-decoration: none; transition: 0.2s; flex: 1;}
+        .nav-item i { font-size: 18px; } .nav-item span { font-size: 10px; font-weight: 700; }
+        .nav-item.active { color: var(--btn-blue); }
+
+        #printSection { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: #fff !important; color: #000 !important; max-width: none !important; padding: 0 !important; box-shadow: none !important; }
+            body * { visibility: hidden; }
+            #printSection, #printSection * { visibility: visible; }
+            #printSection {
+                display: block !important; position: absolute; left: 0; top: 0; width: 100%;
+                background: #fff !important; color: #000 !important; direction: rtl; font-family: 'Cairo', 'Times New Roman', serif;
+            }
+            .ps-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+            .ps-header h2 { font-size: 16px; margin: 0 0 2px 0; color: #000; }
+            .ps-header p { font-size: 11px; margin: 0; color: #000; }
+            .ps-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; border: 1px solid #000; padding: 5px 8px; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+            .ps-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            .ps-table th, .ps-table td { border: 1px solid #000; padding: 5px 4px; text-align: center; color: #000; }
+            .ps-table th { background: #fff !important; font-weight: 900; border-bottom: 2px solid #000; }
+            .ps-table td.ps-name { text-align: right; padding-right: 6px; font-weight: 700; white-space: nowrap; }
+            .ps-table tr { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-header">
+        <div class="header-right">
+            <button class="menu-btn" onclick="location.reload(true)"><i class="fa-solid fa-arrows-rotate"></i></button>
+            <div class="profile-wrapper">
+                <div style="position: relative; display: inline-block;">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="profile-pic" id="headerTeacherPhoto">
+                    <div class="net-status" id="networkStatus"></div>
+                </div>
+                <div class="profile-info">
+                    <h1 id="headerTeacherName">الصفحة تحمل...</h1>
+                    <p id="headerCenterName">منظومة الإدارة السحابية</p>
+                </div>
+            </div>
+        </div>
+        <div class="header-left">
+            <a href="students.html" class="today-classes-btn">الطلاب <i class="fa-solid fa-users"></i></a>
+        </div>
+    </header>
+
+    <div style="padding: 10px 15px;">
+
+        <div class="section-card" style="margin: 0 0 10px 0; padding: 10px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                <button class="action-btn bg-primary" style="margin:0;" onclick="openFormModal()">
+                    <i class="fa-solid fa-square-plus"></i> إضافة صف
+                </button>
+                <button class="action-btn bg-purple" style="margin:0;" onclick="openCallStudentsModal()">
+                    <i class="fa-solid fa-bullhorn"></i> استدعاء ومراسلة
+                </button>
+            </div>
+            <input type="text" id="groupSearchInput" class="form-input" placeholder="🔍 ابحث عن اسم المجموعة..." oninput="window.currentGroupsPage = 1; window.renderGroupsUI()">
+            <div class="groups-filter-tabs">
+                <button class="grp-tab-btn active" id="grpTabAll" onclick="window.setGroupsDayFilter('all')">
+                    <i class="fa-solid fa-layer-group"></i> كل المجموعات (<span id="cntTabAll">0</span>)
+                </button>
+                <button class="grp-tab-btn tab-today" id="grpTabToday" onclick="window.setGroupsDayFilter('today')">
+                    <i class="fa-solid fa-calendar-day"></i> حصص اليوم (<span id="cntTabToday">0</span>)
+                </button>
+            </div>
+        </div>
+
+        <div class="section-card" style="margin: 0;">
+            <div class="section-title">
+                <span><i class="fa-solid fa-layer-group"></i> القاعات والمجموعات</span>
+                <span class="badge" id="totalGroupsCount">0</span>
+            </div>
+            <div class="rooms-grid" id="uiGroupsList"></div>
+            <div id="groupsPagination" class="pagination-container"></div>
+        </div>
+    </div>
+
+    <div class="form-modal-overlay" id="customFormModal">
+        <div class="form-modal-box">
+            <div class="fm-header" id="fmTitle">إضافة مجموعة جديدة</div>
+            <div class="fm-body">
+                <input type="hidden" id="fmGroupId">
+                <div class="fm-group"><label class="fm-label">اسم المجموعة</label><input type="text" id="fmGroupName" class="fm-input"></div>
+                <div class="fm-row fm-group">
+                    <div class="fm-col"><label class="fm-label">الاشتراك الشهري</label><input type="number" id="fmGroupPrice" class="fm-input"></div>
+                    <div class="fm-col"><label class="fm-label">الاشتراك بالحصة</label><input type="number" id="fmSessionPrice" class="fm-input"></div>
+                </div>
+                <div class="fm-dashed-box">
+                    <div class="fm-dashed-title"><i class="fa-regular fa-calendar-check"></i> مواعيد الحصص</div>
+                    <div class="fm-row" style="align-items: flex-end;">
+                        <button type="button" class="fm-btn-add" onclick="addTempSchedule()"><i class="fa-solid fa-plus"></i></button>
+                        <div class="fm-col"><input type="time" id="fmSchTime" class="fm-input"></div>
+                        <div class="fm-col">
+                            <select id="fmSchDay" class="fm-input" style="direction:rtl;">
+                                <option value="السبت">السبت</option><option value="الأحد">الأحد</option><option value="الإثنين">الإثنين</option>
+                                <option value="الثلاثاء">الثلاثاء</option><option value="الأربعاء">الأربعاء</option><option value="الخميس">الخميس</option><option value="الجمعة">الجمعة</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="fmSchedulesContainer" class="fm-schedules-list"></div>
+                </div>
+            </div>
+            <div class="fm-footer">
+                <button class="fm-btn-save" onclick="saveGroupData()">حفظ</button>
+                <button class="fm-btn-cancel" onclick="closeFormModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="groupCsvInput" style="display:none" accept=".csv" onchange="importGroupCSV(event)">
+
+    <div class="cr-overlay" id="classroomOverlay">
+        <div class="cr-modal" id="classroomModal">
+            <div class="cr-header-top">
+                <div class="cr-title-wrap">
+                    <h2 class="cr-title" id="crGroupName"><i class="fa-solid fa-door-open"></i> القاعة</h2>
+                    <div id="roomStatusBadge" class="room-status-badge">...</div>
+                </div>
+                <div class="cr-header-btns">
+                    <button class="btn-compact-toggle" id="btnCompactToggle" onclick="window.toggleCompactMode()" title="تبديل العرض المضغوط">
+                        <i class="fa-solid fa-compress"></i> مضغوط
+                    </button>
+                    <button class="cr-close-btn" onclick="closeRoomModal()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <div class="session-info-bar">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                    <div class="info-badge date-picker-wrapper" title="تغيير تاريخ الحصة">
+                        <i class="fa-regular fa-calendar-days"></i>
+                        <span id="crDateDisplay">--/--/----</span>
+                        <input type="date" id="crDatePicker" class="hidden-date-input" onchange="changeSessionDate(this.value)">
+                    </div>
+                    <button class="info-badge btn-prev-sessions" onclick="window.openPreviousSessionsModal()" title="سجل الحصص السابقة">
+                        <i class="fa-solid fa-clock-rotate-left"></i> الحصص
+                    </button>
+                </div>
+                <button class="info-badge btn-report-comprehensive" onclick="openComprehensiveReport()">
+                    <i class="fa-solid fa-chart-pie"></i> تقرير
+                </button>
+            </div>
+
+            <!-- خانة عنوان محاضرة / درس اليوم -->
+            <div class="lecture-title-bar">
+                <i class="fa-solid fa-chalkboard" style="color:var(--btn-gold); font-size:12px;"></i>
+                <input type="text" id="crLectureTitle" class="lecture-title-input" placeholder="عنوان محاضرة / درس اليوم (اختياري)..." onchange="window.onLectureTitleChanged()">
+                <button class="btn-stamp-lecture" onclick="window.applyLectureTitleToTodayRecords()" title="تثبيت العنوان على المسجلين اليوم">
+                    <i class="fa-solid fa-check"></i> تثبيت
+                </button>
+            </div>
+
+            <div class="cr-tools">
+                <div class="search-row">
+                    <input type="text" id="crSearchInput" class="cr-search-box" placeholder="🔍 بحث بالاسم أو الكود..." oninput="window.applyFilters()">
+                    <button class="btn-scanner-compact" onclick="openScanner('manual')"><i class="fa-solid fa-qrcode"></i> إسكانر</button>
+                    <button class="btn-toggle-tools" id="btnToggleCrTools" onclick="window.toggleCrExtraTools()">أدوات <i class="fa-solid fa-chevron-down"></i></button>
+                </div>
+                <div class="filters-wrap">
+                    <button class="filter-pill active" onclick="setFilter(this, 'all')">الكل (<span id="cnt-all">0</span>)</button>
+                    <button class="filter-pill" onclick="setFilter(this, 'not_dealt')">لم يتعامل (<span id="cnt-not-dealt">0</span>)</button>
+                    <button class="filter-pill" onclick="setFilter(this, 'dealt')">تم التعامل (<span id="cnt-dealt">0</span>)</button>
+                    <button class="filter-pill" onclick="setFilter(this, 'present')">حضور (<span id="cnt-present">0</span>)</button>
+                    <button class="filter-pill" onclick="setFilter(this, 'absent')">غياب (<span id="cnt-absent">0</span>)</button>
+                </div>
+
+                <!-- درج الأدوات الإضافية القابل للطي -->
+                <div class="cr-extra-drawer" id="crExtraDrawer">
+                    <div class="cr-bulk-grid">
+                        <button class="bulk-btn b-pres" onclick="applyBulk('att', 'present')"><i class="fa-solid fa-check-double"></i> حضور الكل</button>
+                        <button class="bulk-btn b-abs" onclick="applyBulk('att', 'absent')"><i class="fa-solid fa-user-xmark"></i> غياب الكل</button>
+                        <button class="bulk-btn b-rem-abs" onclick="window.markRemainingAbsent()"><i class="fa-solid fa-user-clock"></i> غياب للمتبقي فقط (الذين لم يُسجلوا)</button>
+                        <button class="bulk-btn b-hw" onclick="applyBulk('hw', 'done')"><i class="fa-solid fa-book-open"></i> تسليم واجب (للحاضرين)</button>
+                        <button class="bulk-btn b-nohw" onclick="applyBulk('hw', 'not_done')"><i class="fa-solid fa-book-skull"></i> لم يسلم واجب (للحاضرين)</button>
+                    </div>
+
+                    <div class="drawer-row">
+                        <select id="crSortSelect" class="cr-sort-select" onchange="window.changeRoomSort(this.value)">
+                            <option value="default">ترتيب: الافتراضي</option>
+                            <option value="name">ترتيب: أبجدي (أ - ي)</option>
+                            <option value="code">ترتيب: بالكود</option>
+                            <option value="absence">ترتيب: الأكثر غياباً</option>
+                            <option value="unpaid">ترتيب: غير المسددين أولاً</option>
+                        </select>
+                        <button class="btn-quiz-toggle" id="btnQuizModeToggle" onclick="window.toggleQuizMode()">
+                            <i class="fa-solid fa-file-pen"></i> رصد كويز
+                        </button>
+                    </div>
+
+                    <div class="drawer-row">
+                        <button class="btn-random" onclick="pickRandomStudent()"><i class="fa-solid fa-dharmachakra"></i> عجلة الحظ</button>
+                        <button id="autoSmsToggleBtn" onclick="window.toggleAutoSms()" style="flex: 1.4; background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #fbbf24; border-radius: 6px; padding: 7px; font-weight: 900; font-size: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 5px;"><i class="fa-solid fa-paper-plane"></i> الإرسال الصامت</button>
+                        <button onclick="window.configureSmsWebhook()" title="إعداد رابط MacroDroid" style="background: #1e293b; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 7px 11px; font-size: 12px; cursor: pointer;"><i class="fa-solid fa-gear"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شريط التراجع عن الإجراءات الجماعية -->
+            <div class="undo-banner" id="undoBanner">
+                <span id="undoBannerText">تم تنفيذ إجراء جماعي</span>
+                <button class="btn-undo-action" onclick="window.executeBulkUndo()"><i class="fa-solid fa-rotate-left"></i> تراجع</button>
+            </div>
+
+            <!-- شريط تفعيل الكويز السريع -->
+            <div class="quiz-active-banner" id="quizActiveBanner">
+                <span id="quizBannerInfo"><i class="fa-solid fa-file-pen"></i> رصد كويز نشط</span>
+                <button onclick="window.disableQuizMode()" style="background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid #ef4444; padding:2px 7px; border-radius:5px; font-size:9px; font-weight:900; cursor:pointer;">إيقاف</button>
+            </div>
+
+            <div class="cr-body" id="crStudentsList"></div>
+
+            <div class="cr-footer-bar">
+                <button onclick="confirmAndSaveSession()" style="width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 8px; padding: 10px; font-weight: 900; font-size: 13px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);">
+                    <i class="fa-solid fa-door-closed"></i> ملخص وتثبيت الحصة وإغلاق الغرفة
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الاسكانر المطورة (كتابة الكود + كاميرا الموبايل + حصة تعويضية) -->
+    <div class="scanner-modal" id="scannerModal">
+        <div class="scanner-box">
+            <h3 style="color:#10b981; margin-bottom:8px; font-size:15px;"><i class="fa-solid fa-qrcode"></i> التحضير السريع بالغرفة</h3>
+            <div class="scanner-tabs">
+                <button class="sc-tab-btn active" id="scTabManual" onclick="window.switchScannerTab('manual')"><i class="fa-solid fa-keyboard"></i> كود 4 أرقام</button>
+                <button class="sc-tab-btn" id="scTabCamera" onclick="window.switchScannerTab('camera')"><i class="fa-solid fa-camera"></i> كاميرا الموبايل</button>
+            </div>
+
+            <div id="scManualPane">
+                <p style="font-size:10px; color:#94a3b8;">يسجل أوتوماتيك بمجرد كتابة الرقم الرابع (يدعم التعويضي)</p>
+                <input type="tel" id="scannerInput" class="scanner-input" placeholder="----" autocomplete="off" maxlength="4" pattern="\d*">
+            </div>
+
+            <div id="scCameraPane" style="display:none;">
+                <div id="roomCamReaderBox"></div>
+            </div>
+
+            <div class="scanner-live-status" id="scannerLiveStatus">
+                <span style="color:#94a3b8;">بانتظار تمرير الكود أو الكارنيه...</span>
+            </div>
+
+            <div class="scanned-log" id="scannedLog"></div>
+            <button class="action-btn" style="background:#475569; margin-top:10px; margin-bottom:0;" onclick="closeScanner()">خروج من الاسكانر</button>
+        </div>
+    </div>
+
+    <div id="printSection"></div>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-house"></i><span>الرئيسية</span></a>
+        <a href="groups.html" class="nav-item active"><i class="fa-solid fa-layer-group"></i><span>الصفوف</span></a>
+        <a href="students.html" class="nav-item"><i class="fa-solid fa-users"></i><span>الطلاب</span></a>
+        <a href="grades.html" class="nav-item"><i class="fa-solid fa-graduation-cap"></i><span>الدرجات</span></a>
+        <a href="behavior.html" class="nav-item"><i class="fa-solid fa-star"></i><span>السلوك</span></a>
+        <a href="financial.html" class="nav-item"><i class="fa-solid fa-money-bill-wave"></i><span>المالية</span></a>
+    </nav>
+
+    <script>
+        window.allStudentsData = [];
+        window.allGroupsData = [];
+        window.activeRoomId = null; window.tempSchedules = [];
+
+        window.currentSessionMemory = {}; window.currentFilter = 'all';
+        window.currentRoomPage = 1; window.itemsPerPage = 20;
+        window.currentFilteredRoomStudents = [];
+        window.currentRoomSort = 'default';
+        window.isCompactMode = false;
+        window.quizModeConfig = { active: false, max: 10, title: 'كويز حصة' };
+        window.lastBulkUndoSnapshot = null;
+
+        window.targetImportGroupId = null; window.targetImportGroupName = null;
+        window.centerSupportPhone = "";
+        window.groupsDayFilter = 'all';
+
+        window.getLocalIsoDate = function() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+
+        window.formatTime12h = function(time24) {
+            if(!time24) return '';
+            let [h, m] = time24.split(':');
+            let ampm = h >= 12 ? 'م' : 'ص';
+            h = h % 12 || 12;
+            return `${h}:${m} ${ampm}`;
+        };
+
+        window.normalizeArDay = function(str) {
+            return String(str || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').trim();
+        };
+
+        window.isAbsenceAtt = function(att) {
+            return att === 'absent' || att === 'excused';
+        };
+
+        window.getCurrentMonthKeys = function() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            return {
+                unpadded: `${y}-${m}`,
+                padded: `${y}-${String(m).padStart(2, '0')}`
+            };
+        };
+
+        window.getStudentCurrentPayStatus = function(s) {
+            const { unpadded, padded } = window.getCurrentMonthKeys();
+            if (s.payments && typeof s.payments === 'object') {
+                if (s.payments[unpadded]) return s.payments[unpadded];
+                if (s.payments[padded]) return s.payments[padded];
+            }
+            if (s.payment_status === 'exempt') return 'exempt';
+            if (s.payment_status === 'paid') {
+                if (!s.payment_month || s.payment_month === unpadded || s.payment_month === padded) return 'paid';
+                return 'unpaid';
+            }
+            return 'unpaid';
+        };
+
+        window.getStudentMonthPaidAmount = function(s, groupPrice) {
+            const { unpadded, padded } = window.getCurrentMonthKeys();
+            if (s.payments_history && typeof s.payments_history === 'object') {
+                const rec = s.payments_history[unpadded] || s.payments_history[padded];
+                if (rec && rec.status === 'paid' && rec.amount !== undefined && rec.amount !== '') {
+                    return Number(rec.amount) || 0;
+                }
+            }
+            return Number(s.sub_val) || Number(groupPrice) || 0;
+        };
+
+        window.normalizeRecordIso = function(rec) {
+            if (!rec) return '';
+            if (rec.iso_date && /^\d{4}-\d{1,2}-\d{1,2}$/.test(String(rec.iso_date))) {
+                const [y, m, d] = String(rec.iso_date).split('-');
+                return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+            if (rec.date) {
+                const parsed = new Date(rec.date);
+                if (!isNaN(parsed.getTime())) {
+                    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return '';
+        };
+
+        window.countGroupMonthSessions = function(grpStudents) {
+            const { padded } = window.getCurrentMonthKeys();
+            const datesSet = new Set();
+            grpStudents.forEach(s => {
+                if (!Array.isArray(s.history)) return;
+                s.history.forEach(h => {
+                    if (!h || !h.att || h.att === 'none') return;
+                    const iso = window.normalizeRecordIso(h);
+                    if (iso && iso.startsWith(padded + '-')) {
+                        datesSet.add(iso);
+                    }
+                });
+            });
+            return datesSet.size;
+        };
+
+        window.didMissPreviousSession = function(s, currentIsoDate) {
+            if (!s || !Array.isArray(s.history) || s.history.length === 0) return false;
+            const prevRecords = [];
+            s.history.forEach(h => {
+                if (!h || !h.att || h.att === 'none') return;
+                const iso = window.normalizeRecordIso(h);
+                if (iso && iso < currentIsoDate) {
+                    prevRecords.push({ iso, att: h.att });
+                }
+            });
+            if (prevRecords.length === 0) return false;
+            prevRecords.sort((a, b) => b.iso.localeCompare(a.iso));
+            return window.isAbsenceAtt(prevRecords[0].att);
+        };
+
+        window.isGroupScheduledToday = function(g) {
+            const daysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const todayNorm = window.normalizeArDay(daysAr[new Date().getDay()]);
+            const raw = window.normalizeArDay(JSON.stringify(g.schedules || g.days || g.schedule || g.group_days || ''));
+            return raw.includes(todayNorm);
+        };
+
+        window.setGroupsDayFilter = function(mode) {
+            window.groupsDayFilter = mode;
+            window.currentGroupsPage = 1;
+            const btnAll = document.getElementById('grpTabAll');
+            const btnToday = document.getElementById('grpTabToday');
+            if (btnAll) btnAll.classList.toggle('active', mode === 'all');
+            if (btnToday) btnToday.classList.toggle('active', mode === 'today');
+            window.renderGroupsUI();
+        };
+
+        window.getParentViewInfo = function(s) {
+            const parseD = (raw) => {
+                if (!raw) return null;
+                if (typeof raw === 'object' && typeof raw.toDate === 'function') return raw.toDate();
+                const d = new Date(raw);
+                return isNaN(d.getTime()) ? null : d;
+            };
+            const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const fmtTime = (d) => d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            const fmtDate = (d) => d.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
+            const todayIso = window.getLocalIsoDate();
+            const confD = parseD(s.parent_confirmed_at);
+            const viewD = parseD(s.last_parent_view) || parseD(s.last_parent_view_ts);
+
+            if (confD && toIso(confD) === todayIso) return { status: 'confirmed_today', isToday: true, label: `✔ أكد اليوم ${fmtTime(confD)}`, color: '#34d399', bg: 'rgba(16,185,129,0.14)' };
+            if (viewD && toIso(viewD) === todayIso) return { status: 'viewed_today', isToday: true, label: `👁️ فتح اليوم ${fmtTime(viewD)}`, color: '#38bdf8', bg: 'rgba(14,165,233,0.14)' };
+            const latest = (confD && viewD) ? (confD > viewD ? confD : viewD) : (confD || viewD);
+            if (latest) return { status: 'past', isToday: false, label: `👁️ ${fmtDate(latest)}`, color: '#fbbf24', bg: 'rgba(245,158,11,0.12)' };
+            return { status: 'never', isToday: false, label: 'لم يطلع بعد', color: '#94a3b8', bg: 'rgba(148,163,184,0.1)' };
+        };
+
+        window.openGroupParentViews = function(groupId) {
+            const g = window.allGroupsData.find(x => x.id === groupId);
+            const groupName = g ? g.group_name : '';
+            const students = window.allStudentsData.filter(s => s.group_id === groupId && !s.is_suspended);
+            const seenToday = [], notSeenToday = [];
+            students.forEach(s => {
+                const pv = window.getParentViewInfo(s);
+                if (pv.isToday) seenToday.push({ s, pv });
+                else notSeenToday.push({ s, pv });
+            });
+            const mkRow = (item) => `<div style="background:#0f141e; border:1px solid #334155; padding:7px 10px; border-radius:8px; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center;"><span style="color:#fff; font-size:12px; font-weight:800;">${item.s.student_name}</span><span style="font-size:10px; font-weight:800; color:${item.pv.color}; background:${item.pv.bg}; padding:2px 7px; border-radius:5px;">${item.pv.label}</span></div>`;
+            const html = `
+                <div style="text-align:right; max-height:60vh; overflow-y:auto;">
+                    <h4 style="color:#34d399; font-size:12px; margin-bottom:6px;"><i class="fa-solid fa-check-double"></i> اطّلعوا اليوم (${seenToday.length})</h4>
+                    ${seenToday.length ? seenToday.map(mkRow).join('') : '<div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">لم يطلع أحد اليوم بعد.</div>'}
+                    <h4 style="color:#f87171; font-size:12px; margin:10px 0 6px;"><i class="fa-solid fa-eye-slash"></i> لم يطلعوا اليوم (${notSeenToday.length})</h4>
+                    ${notSeenToday.length ? notSeenToday.map(mkRow).join('') : '<div style="font-size:11px; color:#34d399;">ممتاز! جميع أولياء أمور المجموعة اطّلعوا اليوم.</div>'}
+                </div>
+            `;
+            Swal.fire({ title: `👁️ اطلاع أولياء الأمور: ${groupName}`, html, confirmButtonText: 'إغلاق', confirmButtonColor: '#3b82f6' });
+        };
+
+        window.currentGroupsPage = 1;
+        window.groupsPerPage = 10;
+
+        window.renderGroupsUI = function() {
+            const q = document.getElementById("groupSearchInput")?.value.trim().toLowerCase() || "";
+            const list = document.getElementById("uiGroupsList");
+            const countBadge = document.getElementById("totalGroupsCount");
+            if(!list || !window.allGroupsData) return;
+
+            const todayGroupsCount = window.allGroupsData.filter(g => window.isGroupScheduledToday(g)).length;
+            const tabAllCnt = document.getElementById("cntTabAll");
+            const tabTodayCnt = document.getElementById("cntTabToday");
+            if (tabAllCnt) tabAllCnt.innerText = window.allGroupsData.length;
+            if (tabTodayCnt) tabTodayCnt.innerText = todayGroupsCount;
+
+            let filtered = window.allGroupsData.filter(g => {
+                const matchName = (g.group_name || '').toLowerCase().includes(q);
+                const matchDay = window.groupsDayFilter === 'today' ? window.isGroupScheduledToday(g) : true;
+                return matchName && matchDay;
+            });
+
+            filtered.sort((a, b) => Number(window.isGroupScheduledToday(b)) - Number(window.isGroupScheduledToday(a)));
+
+            if(countBadge) countBadge.innerText = filtered.length;
+
+            const totalPages = Math.ceil(filtered.length / window.groupsPerPage) || 1;
+            if (window.currentGroupsPage > totalPages) window.currentGroupsPage = totalPages;
+            if (window.currentGroupsPage < 1) window.currentGroupsPage = 1;
+
+            const startIdx = (window.currentGroupsPage - 1) * window.groupsPerPage;
+            const pageGroups = filtered.slice(startIdx, startIdx + window.groupsPerPage);
+
+            let htmlContent = "";
+            pageGroups.forEach(g => {
+                const grpStudents = window.allStudentsData.filter(s => s.group_id === g.id);
+                const activeGrpStudents = grpStudents.filter(s => !s.is_suspended);
+                const studentCount = grpStudents.length;
+                const viewedTodayCount = activeGrpStudents.filter(s => window.getParentViewInfo(s).isToday).length;
+                const monthSessionsCount = window.countGroupMonthSessions(grpStudents);
+                const isToday = window.isGroupScheduledToday(g);
+                const hasAnn = Boolean((g.announcement && g.announcement.trim()) || (g.next_exam && g.next_exam.trim()) || (g.next_hw && g.next_hw.trim()));
+
+                // حساب المحصّل والمتوقع الفعلي للمجموعة
+                let collectedTotal = 0;
+                let expectedTotal = 0;
+                let paidCount = 0;
+                let billableCount = 0;
+                activeGrpStudents.forEach(s => {
+                    const st = window.getStudentCurrentPayStatus(s);
+                    if (st === 'exempt') return;
+                    billableCount++;
+                    const price = Number(s.sub_val) || Number(g.monthly_price) || 0;
+                    expectedTotal += price;
+                    if (st === 'paid') {
+                        paidCount++;
+                        collectedTotal += window.getStudentMonthPaidAmount(s, g.monthly_price);
+                    }
+                });
+
+                let scheduleHTML = '';
+                let schedArray = g.schedules || g.days || [];
+                if(Array.isArray(schedArray)) {
+                    schedArray.forEach(sch => {
+                        let day = sch.day || sch;
+                        let time = sch.time ? window.formatTime12h(sch.time) : '';
+                        scheduleHTML += `<span class="schedule-badge"><i class="fa-regular fa-clock"></i> ${day} ${time}</span>`;
+                    });
+                } else if (typeof g.schedule === 'string') {
+                    scheduleHTML += `<span class="schedule-badge">${g.schedule}</span>`;
+                }
+
+                const todayTag = isToday ? `<span class="today-pill-badge"><i class="fa-solid fa-bolt"></i> حصة اليوم</span>` : '';
+                const annTag = hasAnn ? `<span class="ann-active-badge"><i class="fa-solid fa-bullhorn"></i> إعلان</span>` : '';
+
+                htmlContent += `
+                    <div class="room-card ${isToday ? 'is-today-room' : ''}" onclick="if(window.openRoomById) window.openRoomById('${g.id}')">
+                        <div class="room-header">
+                            <h4><i class="fa-solid fa-chalkboard-user" style="color:${isToday ? 'var(--btn-green)' : 'var(--btn-blue)'};"></i> ${g.group_name}</h4>
+                            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                                ${todayTag}
+                                ${annTag}
+                            </div>
+                        </div>
+                        <div class="room-pricing">
+                            <span>شهري: ${g.monthly_price || 0} ج</span>
+                            <span>حصة: ${g.session_price || 0} ج</span>
+                            <span class="month-sessions-pill"><i class="fa-regular fa-calendar-check"></i> حصص الشهر: ${monthSessionsCount}</span>
+                        </div>
+                        <div class="schedules-list">${scheduleHTML}</div>
+                        <div class="room-capacity">
+                            <span>المسجلين <strong style="font-size:12px; margin-right:3px;">${studentCount} <i class="fa-solid fa-user"></i></strong></span>
+                            <div class="room-fin-pills">
+                                <span class="room-collected-badge" title="دفع ${paidCount} من ${billableCount}">محصّل: ${collectedTotal} ج (${paidCount}/${billableCount})</span>
+                                <span class="room-total-badge">متوقع: ${expectedTotal} ج</span>
+                            </div>
+                        </div>
+                        <div onclick="event.stopPropagation(); window.openGroupParentViews('${g.id}')" style="margin-top:6px; background:rgba(16,185,129,0.08); border:1px dashed rgba(16,185,129,0.35); padding:5px 8px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; font-size:10px; font-weight:800; color:#34d399; cursor:pointer;">
+                            <span><i class="fa-solid fa-eye"></i> اطلاع أولياء الأمور اليوم: ${viewedTodayCount} / ${activeGrpStudents.length}</span>
+                            <span style="color:#38bdf8;">عرض الكشف</span>
+                        </div>
+                        <div class="room-actions-clean" onclick="event.stopPropagation()">
+                            <button class="btn-mini btn-enter-room" onclick="if(window.openRoomById) window.openRoomById('${g.id}')"><i class="fa-solid fa-door-open"></i> دخول الحصة</button>
+                            <button class="btn-mini btn-ann-room" onclick="if(window.openGroupAnnouncementModal) window.openGroupAnnouncementModal('${g.id}')"><i class="fa-solid fa-bullhorn"></i> إعلان</button>
+                            <button class="btn-mini btn-manage-room" onclick="if(window.openGroupManageMenu) window.openGroupManageMenu('${g.id}')"><i class="fa-solid fa-gear"></i> إدارة</button>
+                        </div>
+                    </div>`;
+            });
+            list.innerHTML = htmlContent || `<div style="text-align:center; color:#94a3b8; padding:20px; font-size:12px;">${window.groupsDayFilter === 'today' ? 'لا توجد حصص مجدولة لليوم.' : 'لا توجد مجموعات مطابقة...'}</div>`;
+
+            const pag = document.getElementById("groupsPagination");
+            if (pag) {
+                if (totalPages <= 1) { pag.innerHTML = ""; return; }
+                let pagHtml = `<button class="page-btn" ${window.currentGroupsPage === 1 ? 'disabled' : ''} onclick="window.goToGroupsPage(${window.currentGroupsPage - 1})">السابق</button>`;
+                for (let i = 1; i <= totalPages; i++) {
+                    pagHtml += `<button class="page-btn ${i === window.currentGroupsPage ? 'active' : ''}" onclick="window.goToGroupsPage(${i})">${i}</button>`;
+                }
+                pagHtml += `<button class="page-btn" ${window.currentGroupsPage === totalPages ? 'disabled' : ''} onclick="window.goToGroupsPage(${window.currentGroupsPage + 1})">التالي</button>`;
+                pag.innerHTML = pagHtml;
+            }
+        };
+
+        window.goToGroupsPage = function(page) {
+            window.currentGroupsPage = page;
+            window.renderGroupsUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const todayStr = window.getLocalIsoDate();
+            const dp = document.getElementById('crDatePicker');
+            const dd = document.getElementById('crDateDisplay');
+            if(dp && dd) { dp.value = todayStr; dd.innerText = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' }); }
+
+            try {
+                if (localStorage.getItem('alfayrooz_room_compact') === '1') {
+                    window.isCompactMode = true;
+                }
+            } catch {}
+
+            const cachedAuth = localStorage.getItem('classy_auth_' + currentCenterId);
+            if(cachedAuth) {
+                const data = JSON.parse(cachedAuth);
+                let tName = data.teacher_name || "كيميائي / يحيى الزيادي";
+                document.getElementById("headerTeacherName").innerText = tName;
+                if(data.teacher_photo) document.getElementById("headerTeacherPhoto").src = data.teacher_photo;
+                window.centerSupportPhone = data.teacher_phone || data.support_phone || data.phone || "";
+            }
+
+            const cachedStudents = localStorage.getItem('classy_students_' + currentCenterId);
+            if(cachedStudents) { window.allStudentsData = JSON.parse(cachedStudents); }
+
+            const cachedGroups = localStorage.getItem('classy_groups_' + currentCenterId);
+            if(cachedGroups) { window.allGroupsData = JSON.parse(cachedGroups); window.renderGroupsUI(); }
+        });
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getFirestore, enableIndexedDbPersistence, doc, setDoc, onSnapshot, updateDoc, collection, deleteDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        const firebaseConfig = { apiKey: "AIzaSyCPFOwLEjtPWl89wZTbAqQoNVUmIVTkzEI", authDomain: "smart-center-saas-53d3e.firebaseapp.com", projectId: "smart-center-saas-53d3e", storageBucket: "smart-center-saas-53d3e.firebasestorage.app", messagingSenderId: "59706619521", appId: "1:59706619521:web:aba7722ddf2073fceebf80" };
+        const app = initializeApp(firebaseConfig); const db = getFirestore(app);
+        enableIndexedDbPersistence(db).catch(err => console.log(err));
+
+        function checkNetworkStatus() {
+            const statusDot = document.getElementById('networkStatus');
+            if(navigator.onLine) { statusDot.style.backgroundColor = 'var(--btn-green)'; statusDot.style.border = '2px solid var(--bg-nav)'; statusDot.innerHTML = ''; }
+            else { statusDot.style.backgroundColor = 'transparent'; statusDot.style.border = 'none'; statusDot.innerHTML = '❤️'; statusDot.style.fontSize = '8px'; }
+        }
+        window.addEventListener('online', checkNetworkStatus);
+        window.addEventListener('offline', checkNetworkStatus);
+
+        onSnapshot(doc(db, "centers_auth", currentCenterId), (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                localStorage.setItem('classy_auth_' + currentCenterId, JSON.stringify(data));
+                let tName = data.teacher_name || "كيميائي / يحيى علي الزيادي";
+                document.getElementById("headerTeacherName").innerText = tName;
+                if(data.teacher_photo) document.getElementById("headerTeacherPhoto").src = data.teacher_photo;
+                window.centerSupportPhone = data.teacher_phone || data.support_phone || data.phone || "";
+            }
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "students"), (snap) => {
+            window.allStudentsData = [];
+            snap.forEach(d => window.allStudentsData.push({ id: d.id, ...d.data() }));
+            localStorage.setItem('classy_students_' + currentCenterId, JSON.stringify(window.allStudentsData));
+            window.renderGroupsUI();
+
+            let autoGroupId = sessionStorage.getItem('autoOpenRoom');
+            if(autoGroupId && window.allGroupsData.length > 0) {
+                let grp = window.allGroupsData.find(g => g.id === autoGroupId);
+                if(grp) { sessionStorage.removeItem('autoOpenRoom'); window.openRoomById(grp.id); }
+            } else if(window.activeRoomId) {
+                window.updateRoomCounters();
+            }
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "groups"), (snap) => {
+            window.allGroupsData = [];
+            snap.forEach(d => window.allGroupsData.push({ id: d.id, ...d.data() }));
+            localStorage.setItem('classy_groups_' + currentCenterId, JSON.stringify(window.allGroupsData));
+            window.renderGroupsUI();
+
+            let autoGroupId = sessionStorage.getItem('autoOpenRoom');
+            if(autoGroupId && window.allStudentsData.length > 0) {
+                let grp = window.allGroupsData.find(g => g.id === autoGroupId);
+                if(grp) { sessionStorage.removeItem('autoOpenRoom'); window.openRoomById(grp.id); }
+            }
+        });
+
+        // ================= دوال المجموعات (إضافة / تعديل / تفريغ / حذف / تقارير) =================
+        window.renderTempSchedules = function() {
+            const list = document.getElementById('fmSchedulesContainer');
+            if(window.tempSchedules.length === 0) { list.innerHTML = '<span style="font-size:11px; color:gray;">لا توجد مواعيد مضافة...</span>'; return; }
+            let html = ''; window.tempSchedules.forEach((sch, i) => { html += `<div class="fm-tag"><span><i class="fa-regular fa-clock" style="color:var(--btn-gold); margin-left:4px;"></i> ${sch.day} - ${window.formatTime12h(sch.time)}</span><i class="fa-solid fa-circle-xmark del-icon" onclick="removeTempSchedule(${i})"></i></div>`; }); list.innerHTML = html;
+        };
+        window.addTempSchedule = function() {
+            const day = document.getElementById('fmSchDay').value; const time = document.getElementById('fmSchTime').value;
+            if(!time) { requestAnimationFrame(() => Swal.fire({toast:true, position:'top', icon:'warning', title:'اختر الساعة أولاً', showConfirmButton:false, timer:2000})); return; }
+            window.tempSchedules.push({ day, time }); document.getElementById('fmSchTime').value = ''; window.renderTempSchedules();
+        };
+        window.removeTempSchedule = function(index) { window.tempSchedules.splice(index, 1); window.renderTempSchedules(); };
+
+        window.openFormModal = function(groupId = null) {
+            document.getElementById('fmGroupId').value = groupId || ''; window.tempSchedules = [];
+            if (groupId) {
+                const grp = window.allGroupsData.find(g => g.id === groupId);
+                document.getElementById('fmTitle').innerText = 'تعديل بيانات المجموعة';
+                document.getElementById('fmGroupName').value = grp.group_name;
+                document.getElementById('fmGroupPrice').value = grp.monthly_price || '';
+                document.getElementById('fmSessionPrice').value = grp.session_price || '';
+                if(grp.schedules) window.tempSchedules = [...grp.schedules];
+            } else {
+                document.getElementById('fmTitle').innerText = 'إضافة مجموعة جديدة';
+                document.getElementById('fmGroupName').value = ''; document.getElementById('fmGroupPrice').value = ''; document.getElementById('fmSessionPrice').value = '';
+            }
+            window.renderTempSchedules(); document.getElementById('customFormModal').classList.add('show');
+        };
+        window.closeFormModal = function() { document.getElementById('customFormModal').classList.remove('show'); };
+
+        window.saveGroupData = async function() {
+            const id = document.getElementById('fmGroupId').value; const name = document.getElementById('fmGroupName').value.trim();
+            const monthly_price = document.getElementById('fmGroupPrice').value.trim(); const session_price = document.getElementById('fmSessionPrice').value.trim();
+            if(!name) { requestAnimationFrame(() => Swal.fire({ title: 'تنبيه', text: 'الرجاء إدخال اسم المجموعة', icon: 'error', confirmButtonText: 'حسناً' })); return; }
+            Swal.fire({title: 'جاري الحفظ...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() }});
+            const dataToSave = { group_name: name, monthly_price: monthly_price || 0, session_price: session_price || 0, schedules: window.tempSchedules };
+            try {
+                if (id) {
+                    await updateDoc(doc(db, "centers", currentCenterId, "groups", id), dataToSave);
+                    const grpStudents = window.allStudentsData.filter(s => s.group_id === id && s.group_name !== name);
+                    if (grpStudents.length > 0) {
+                        await Promise.all(grpStudents.map(s => updateDoc(doc(db, "centers", currentCenterId, "students", s.barcode), { group_name: name })));
+                    }
+                } else {
+                    await setDoc(doc(db, "centers", currentCenterId, "groups", "grp_" + Date.now()), { ...dataToSave, created_at: new Date().toISOString() });
+                }
+                Swal.fire({toast: true, position: 'top', icon: 'success', title: 'تم الحفظ', timer: 1500, showConfirmButton: false}); window.closeFormModal();
+            } catch (error) { Swal.fire('خطأ', 'حدث مشكلة', 'error'); }
+        };
+
+        window.emptyGroup = function(groupId, groupName) {
+            Swal.fire({ title: 'تفريغ؟', text: `تفريغ (${groupName})؟`, icon: 'warning', showCancelButton: true }).then(async (r) => {
+                if(r.isConfirmed) {
+                    Swal.fire({ title: 'جاري التفريغ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                    let students = window.allStudentsData.filter(s => s.group_id === groupId);
+                    await Promise.all(students.map(s => updateDoc(doc(db, "centers", currentCenterId, "students", s.barcode), { group_id: "", group_name: "" })));
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم تفريغ المجموعة بنجاح', timer: 1500, showConfirmButton: false });
+                }
+            });
+        };
+
+        window.deleteGroup = function(groupId, groupName) {
+            Swal.fire({ title: 'حذف؟', text: `حذف (${groupName}) نهائياً؟`, icon: 'error', showCancelButton: true }).then(async (r) => {
+                if(r.isConfirmed) {
+                    Swal.fire({ title: 'جاري الحذف...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                    let students = window.allStudentsData.filter(s => s.group_id === groupId);
+                    await Promise.all([
+                        deleteDoc(doc(db, "centers", currentCenterId, "groups", groupId)),
+                        ...students.map(s => updateDoc(doc(db, "centers", currentCenterId, "students", s.barcode), { group_id: "", group_name: "" }))
+                    ]);
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم حذف المجموعة بنجاح', timer: 1500, showConfirmButton: false });
+                }
+            });
+        };
+
+        window.groupReport = function(groupId, groupName) {
+            let students = window.allStudentsData.filter(s => s.group_id === groupId);
+            let badStudents = students.filter(s => (s.absence_count || 0) >= 3);
+            let html = `<div style="text-align: right; line-height: 1.8;"><p style="font-size:14px;">👥 <strong>الطلاب:</strong> ${students.length}</p><hr style="border-color:#334155; margin:10px 0;"><h4 style="color:#f87171; font-size:13px; margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation"></i> تجاوزوا 3 غيابات:</h4><ul style="list-style:none; padding:0; background:rgba(239, 68, 68, 0.08); border-radius:8px; padding:10px; font-size:12px;">${badStudents.map(s => `<li style="margin-bottom:6px; border-bottom: 1px dashed #334155; padding-bottom: 4px;">- ${s.student_name} <span style="float:left; color:#f87171; font-weight:bold;">(غياب: ${s.absence_count})</span></li>`).join('') || '<li style="color:#34d399; font-weight:bold; text-align:center;">الجميع ملتزم! ✅</li>'}</ul></div>`;
+            Swal.fire({ title: `📊 ${groupName}`, html: html, confirmButtonText: 'إغلاق', confirmButtonColor: '#3b82f6' });
+        };
+
+        window.exportGroupExcel = function(groupId, groupName) {
+            let students = window.allStudentsData.filter(s => s.group_id === groupId);
+            if(students.length === 0) { Swal.fire('تنبيه', 'لا يوجد طلاب', 'warning'); return; }
+            let csvContent = '\uFEFF' + "كود الطالب,اسم الطالب,رقم الطالب,رقم ولي الأمر,إجمالي الغياب\n";
+            students.forEach(s => { csvContent += `${s.barcode||'غير مسجل'},${s.student_name||'غير مسجل'},${s.phone||'لا يوجد'},${s.parent_phone||'لا يوجد'},${s.absence_count||0}\n`; });
+            const link = document.createElement("a"); link.setAttribute("href", URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }))); link.setAttribute("download", `مجموعة_${groupName}.csv`); document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        };
+
+        window.triggerImport = function(groupId, groupName) { window.targetImportGroupId = groupId; window.targetImportGroupName = groupName; document.getElementById('groupCsvInput').click(); };
+        window.importGroupCSV = function(event) {
+            const file = event.target.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const rows = e.target.result.split('\n').map(r => r.trim()).filter(r => r);
+                if(rows.length <= 1) return Swal.fire('خطأ', 'الملف غير صالح', 'error');
+                Swal.fire({title: 'جاري الاستيراد...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+                const targetGrp = window.allGroupsData.find(g => g.id === window.targetImportGroupId);
+                const defaultPrice = targetGrp ? (targetGrp.monthly_price || 0) : 0;
+                const usedCodes = new Set(window.allStudentsData.map(s => s.barcode));
+                const promises = [];
+
+                const cleanVal = (v) => { const t = (v || '').trim(); return (t === 'لا يوجد' || t === 'غير مسجل') ? '' : t; };
+                for(let i = 1; i < rows.length; i++) {
+                    const cols = rows[i].split(','); if(cols.length < 2) continue;
+                    let code = cleanVal(cols[0]);
+                    if (!code) {
+                        do { code = Math.floor(1000 + Math.random() * 8999).toString(); } while (usedCodes.has(code));
+                    }
+                    usedCodes.add(code);
+                    const stuPhone = cols.length >= 4 ? cleanVal(cols[2]) : '';
+                    const parPhone = cols.length >= 4 ? cleanVal(cols[3]) : cleanVal(cols[2]);
+                    const absCnt = cols.length >= 5 ? (parseInt(cols[4]) || 0) : 0;
+
+                    promises.push(setDoc(doc(db, "centers", currentCenterId, "students", code), {
+                        student_name: cleanVal(cols[1]) || 'طالب بدون اسم',
+                        phone: stuPhone,
+                        parent_phone: parPhone,
+                        gender: "ذكر",
+                        barcode: code,
+                        group_id: window.targetImportGroupId,
+                        group_name: window.targetImportGroupName,
+                        sub_type: "monthly",
+                        sub_val: defaultPrice,
+                        payment_status: "unpaid",
+                        is_suspended: false,
+                        wallet_balance: 0,
+                        absence_count: absCnt,
+                        history: [],
+                        grades: [],
+                        behaviors: [],
+                        expenses: [],
+                        created_at: new Date().toISOString()
+                    }));
+                }
+                await Promise.all(promises);
+                event.target.value = '';
+                Swal.fire('تم الاستيراد! 🎉', `تم استيراد ${promises.length} طالب بسعر المجموعة (${defaultPrice} ج).`, 'success');
+            };
+            reader.readAsText(file);
+        };
+
+        // ================= إضافة طالب جديد مباشرة للمجموعة =================
+        function generateUniqueStudentCode() {
+            let code = Math.floor(1000 + Math.random() * 9000).toString();
+            let attempts = 0;
+            while (window.allStudentsData.some(s => s.barcode === code) && attempts < 5000) {
+                code = Math.floor(1000 + Math.random() * 9000).toString();
+                attempts++;
+            }
+            return code;
+        }
+
+        window.openQuickAddStudentToGroup = async function(groupId) {
+            const grp = window.allGroupsData.find(g => g.id === groupId);
+            if (!grp) return;
+            const autoCode = generateUniqueStudentCode();
+
+            window._syncQuickAddPrice = function() {
+                const subType = document.getElementById('qa-subType')?.value;
+                const valInp = document.getElementById('qa-subVal');
+                if (valInp) valInp.value = subType === 'session' ? (grp.session_price || 0) : (grp.monthly_price || 0);
+            };
+
+            const { value: f } = await Swal.fire({
+                title: `➕ إضافة طالب إلى: ${grp.group_name}`,
+                html: `
+                    <div class="swal-form-group"><label>اسم الطالب بالكامل:</label><input id="qa-name" placeholder="الاسم الثلاثي"></div>
+                    <div class="swal-form-row">
+                        <div class="swal-form-col"><div class="swal-form-group"><label>رقم ولي الأمر:</label><input id="qa-phone" type="tel" placeholder="010XXXXXXXX"></div></div>
+                        <div class="swal-form-col"><div class="swal-form-group"><label>النوع:</label><select id="qa-gender"><option value="ذكر" selected>ذكر 👦</option><option value="أنثى">أنثى 👧</option></select></div></div>
+                    </div>
+                    <div class="swal-form-group"><label>كود الدخول التلقائي:</label><input id="qa-code" value="${autoCode}" readonly style="color:#fbbf24; text-align:center; font-weight:900; letter-spacing:5px;"></div>
+                    <div class="swal-form-row">
+                        <div class="swal-form-col"><div class="swal-form-group"><label>نظام الدفع:</label><select id="qa-subType" onchange="window._syncQuickAddPrice()"><option value="monthly" selected>شهري</option><option value="session">حصة</option></select></div></div>
+                        <div class="swal-form-col"><div class="swal-form-group"><label>القيمة (جنيه):</label><input id="qa-subVal" type="number" value="${grp.monthly_price || 0}"></div></div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-solid fa-user-plus"></i> تسجيل بالمجموعة',
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#10b981',
+                preConfirm: () => {
+                    const name = document.getElementById('qa-name').value.trim();
+                    if (!name) { Swal.showValidationMessage('الاسم مطلوب!'); return false; }
+                    return {
+                        student_name: name,
+                        parent_phone: document.getElementById('qa-phone').value.trim(),
+                        gender: document.getElementById('qa-gender').value,
+                        barcode: document.getElementById('qa-code').value,
+                        group_id: grp.id,
+                        group_name: grp.group_name,
+                        sub_type: document.getElementById('qa-subType').value,
+                        sub_val: document.getElementById('qa-subVal').value || "0",
+                        payment_status: "unpaid",
+                        payment_month: "",
+                        is_suspended: false,
+                        wallet_balance: 0,
+                        absence_count: 0,
+                        last_attend_date: "",
+                        last_absent_date: "",
+                        history: [],
+                        grades: [],
+                        behaviors: [],
+                        expenses: [],
+                        created_at: new Date().toISOString()
+                    };
+                }
+            });
+
+            if (f) {
+                const dupName = window.allStudentsData.find(s => (s.student_name || '').trim() === f.student_name);
+                if (dupName) {
+                    const c = await Swal.fire({
+                        title: 'تنبيه تكرار ⚠️',
+                        html: `يوجد طالب بنفس الاسم (<b>${dupName.student_name}</b> - كود ${dupName.barcode}). هل تريد الاستكمال؟`,
+                        icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم، سجل', cancelButtonText: 'تراجع'
+                    });
+                    if (!c.isConfirmed) return;
+                }
+                try {
+                    await setDoc(doc(db, "centers", currentCenterId, "students", f.barcode), f);
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم تسجيل ${f.student_name} (كود ${f.barcode}) ✅`, timer: 2000, showConfirmButton: false });
+                } catch (err) {
+                    Swal.fire('خطأ', 'تعذر حفظ الطالب.', 'error');
+                }
+            }
+        };
+
+        // ================= طباعة كشف متابعة ورقي A4 أبيض وأسود =================
+        window.printGroupSheetA4 = function(groupId) {
+            const grp = window.allGroupsData.find(g => g.id === groupId);
+            if (!grp) return;
+            const students = window.allStudentsData
+                .filter(s => s.group_id === groupId && !s.is_suspended)
+                .sort((a, b) => (a.student_name || '').localeCompare(b.student_name || '', 'ar'));
+
+            if (students.length === 0) {
+                Swal.fire('تنبيه', 'لا يوجد طلاب نشطين في هذه المجموعة للطباعة.', 'info');
+                return;
+            }
+
+            const teacherName = document.getElementById('headerTeacherName')?.innerText || 'الأستاذ يحيى علي الزيادي';
+            const schedArr = Array.isArray(grp.schedules) ? grp.schedules : [];
+            const schedText = schedArr.length ? schedArr.map(s => `${s.day} ${window.formatTime12h(s.time)}`).join(' | ') : 'غير محدد';
+            const printDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            const rowsHtml = students.map((s, idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td class="ps-name">${s.student_name}</td>
+                    <td style="font-weight:900;">${s.barcode}</td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            `).join('');
+
+            const p = document.getElementById('printSection');
+            p.innerHTML = `
+                <div class="ps-header">
+                    <h2>${teacherName}</h2>
+                    <p>كشف تحضير ومتابعة المجموعة: ${grp.group_name}</p>
+                </div>
+                <div class="ps-meta">
+                    <span>المواعيد: ${schedText}</span>
+                    <span>عدد الطلاب: ${students.length}</span>
+                    <span>تاريخ الطباعة: ${printDate}</span>
+                </div>
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th style="width:26px;">م</th>
+                            <th style="width:30%;">اسم الطالب</th>
+                            <th style="width:46px;">الكود</th>
+                            <th>ح1</th><th>ح2</th><th>ح3</th><th>ح4</th>
+                            <th>ح5</th><th>ح6</th><th>ح7</th><th>ح8</th>
+                            <th style="width:58px;">الاشتراك</th>
+                            <th style="width:14%;">ملاحظات</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            `;
+            p.style.display = 'block';
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => { p.style.display = 'none'; p.innerHTML = ''; }, 800);
+            }, 250);
+        };
+
+        window.openClearHistoryModal = function(groupId, groupName) {
+            let optionsHtml = '<option value="" style="color:#fff;">-- اختر طالب --</option>';
+            window.allStudentsData.filter(s => s.group_id === groupId).forEach(s => { optionsHtml += `<option value="${s.barcode}" style="color:#fff;">${s.student_name} (${s.barcode})</option>`; });
+            Swal.fire({ title: `إدارة سجلات (${groupName})`, html: `<div style="text-align:right; font-family:'Cairo';"><div style="background:#0f141e; padding:10px; border-radius:10px; border:1px solid #334155; margin-bottom:10px;"><h4 style="color:#ef4444; font-size:12px; margin-bottom:8px;">مسح بتاريخ محدد</h4><input type="date" id="clearDateInput" class="form-input" style="width:100%; margin:0 0 8px 0;"><button onclick="executeClearByDate('${groupId}')" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">مسح التاريخ</button></div><div style="background:#0f141e; padding:10px; border-radius:10px; border:1px solid #334155;"><h4 style="color:#fbbf24; font-size:12px; margin-bottom:8px;">تصفير طالب</h4><select id="clearStudentInput" class="form-input" style="width:100%; margin:0 0 8px 0;">${optionsHtml}</select><button onclick="executeClearStudent()" style="width:100%; background:#f59e0b; color:black; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">تصفير</button></div></div>`, showConfirmButton: false, showCloseButton: true });
+        };
+
+        window.executeClearByDate = async function(groupId) {
+            const dateInput = document.getElementById('clearDateInput').value; if(!dateInput) { Swal.showValidationMessage('يرجى تحديد التاريخ'); return; }
+            const formattedDate = new Date(dateInput).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+            Swal.fire({ title: 'تأكيد', text: `مسح سجلات ليوم: ${formattedDate}؟`, icon: 'warning', showCancelButton: true }).then(async (result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({title: 'جاري...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() }});
+                    let students = window.allStudentsData.filter(s => s.group_id === groupId);
+                    for (let stu of students) {
+                        if (stu.history && stu.history.length > 0) {
+                            let oldHistory = stu.history; let rec = oldHistory.find(h => h.iso_date === dateInput || h.date === formattedDate);
+                            if (rec) {
+                                let newHist = oldHistory.filter(h => h.iso_date !== dateInput && h.date !== formattedDate);
+                                let newAbs = stu.absence_count || 0;
+                                if (window.isAbsenceAtt(rec.att)) newAbs = Math.max(0, newAbs - 1);
+                                await updateDoc(doc(db, "centers", currentCenterId, "students", stu.barcode), { history: newHist, absence_count: newAbs });
+                            }
+                        }
+                    } Swal.fire('نجاح', `تم مسح السجلات.`, 'success');
+                }
+            });
+        };
+
+        window.executeClearStudent = async function() {
+            const barcode = document.getElementById('clearStudentInput').value; if(!barcode) { Swal.showValidationMessage('يرجى اختيار طالب'); return; }
+            Swal.fire({ title: 'تأكيد', text: `تصفير سجل الطالب؟`, icon: 'warning', showCancelButton: true }).then(async (result) => { if (result.isConfirmed) { Swal.fire({title: 'جاري...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() }}); await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { history: [], absence_count: 0, last_homework: 'none', last_note: '' }); Swal.fire('نجاح', `تم التصفير.`, 'success'); } });
+        };
+
+        // ================= استدعاء وجلب الطلاب ومراسلتهم =================
+        window.sendIndividualWhatsAppFromModal = function(phone) {
+            if (!phone || phone.trim() === '' || phone === 'undefined' || phone === 'null') {
+                Swal.fire({ title: 'تنبيه', text: 'الطالب غير مسجل له رقم واتساب. يرجى الذهاب لصفحة الطلاب وتسجيل الرقم أولاً.', icon: 'warning', confirmButtonText: 'حسناً' });
+                return;
+            }
+            let msgBox = document.getElementById('bulkMsgText');
+            let msg = msgBox ? msgBox.value : '';
+            window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        window.openCallStudentsModal = function() {
+            let optionsHtml = '<option value="all">-- كل المجموعات --</option>';
+            window.allGroupsData.forEach(g => { optionsHtml += `<option value="${g.id}">${g.group_name}</option>`; });
+            const todayStr = window.getLocalIsoDate();
+
+            Swal.fire({
+                title: 'استدعاء ومراسلة الطلاب',
+                html: `
+                    <div style="text-align:right; font-family:'Cairo';">
+                        <label style="font-size:12px; font-weight:bold;">المجموعة:</label>
+                        <select id="callGroup" class="form-input" style="width:100%; margin-bottom:10px;">${optionsHtml}</select>
+                        <label style="font-size:12px; font-weight:bold;">تاريخ الحصة المستهدفة:</label>
+                        <input type="date" id="callDate" class="form-input" value="${todayStr}" style="width:100%; margin-bottom:10px;">
+                        <label style="font-size:12px; font-weight:bold;">الطلاب المستهدفين:</label>
+                        <select id="callCondition" class="form-input" style="width:100%; margin-bottom:15px;">
+                            <option value="absent">غائب في هذا اليوم (بما فيها بعذر)</option>
+                            <option value="late">متأخر في هذا اليوم</option>
+                            <option value="no_hw">لم يسلم الواجب في هذا اليوم</option>
+                            <option value="warning">إنذار تجاوز الغياب (3 فأكثر)</option>
+                        </select>
+                        <button onclick="window.executeCallStudents()" style="width:100%; background:var(--btn-purple); color:white; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i> عرض الطلاب</button>
+                    </div>
+                `,
+                showConfirmButton: false, showCloseButton: true
+            });
+        };
+
+        window.executeCallStudents = function() {
+            const groupId = document.getElementById('callGroup').value;
+            const rawDate = document.getElementById('callDate').value;
+            const condition = document.getElementById('callCondition').value;
+
+            if(!rawDate) return Swal.showValidationMessage("اختر التاريخ");
+            const formattedDate = new Date(rawDate).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+
+            let targetStudents = window.allStudentsData;
+            if(groupId !== 'all') targetStudents = targetStudents.filter(s => s.group_id === groupId);
+
+            let matchedStudents = [];
+            let bulkMessage = "";
+            let teacherName = document.getElementById("headerTeacherName").innerText || "السنتر";
+            let contactLine = window.centerSupportPhone ? `\nللتواصل: ${window.centerSupportPhone}` : "";
+
+            targetStudents.forEach(stu => {
+                if(condition === 'warning') {
+                    if((stu.absence_count || 0) >= 3) matchedStudents.push(stu);
+                    bulkMessage = `السيد ولي الأمر المحترم،\nنود إعلامكم بأن الطالب/ة تجاوز الحد المسموح للغياب.\nبرجاء المتابعة لمعرفة الأسباب والتواصل معنا.${contactLine}`;
+                } else {
+                    let history = stu.history || [];
+                    let rec = history.find(h => h.iso_date === rawDate || h.date === formattedDate);
+                    if(rec) {
+                        if(condition === 'absent' && window.isAbsenceAtt(rec.att)) matchedStudents.push(stu);
+                        if(condition === 'late' && rec.att === 'late') { stu.temp_late = rec.late_mins; matchedStudents.push(stu); }
+                        if(condition === 'no_hw' && (rec.hw === 'not_done' || rec.hw === 'incomplete')) { stu.temp_hw = rec.hw; matchedStudents.push(stu); }
+                    }
+                }
+            });
+
+            if(condition === 'absent') bulkMessage = `السيد ولي الأمر المحترم،\nيرجى العلم بأنه تم تسجيل غياب للطالب عن حصة يوم (${formattedDate}) الخاصة بـ ${teacherName}.\nبرجاء المتابعة لمعرفة سبب الغياب.${contactLine}`;
+            if(condition === 'late') bulkMessage = `السيد ولي الأمر المحترم،\nيرجى العلم بأن الطالب قد حضر متأخراً عن موعده في حصة يوم (${formattedDate}).\nنرجو الالتزام بالمواعيد.${contactLine}`;
+            if(condition === 'no_hw') bulkMessage = `السيد ولي الأمر المحترم،\nيرجى العلم بأن الطالب لم يقم بتسليم الواجب المطلوب منه في حصة يوم (${formattedDate}).\nبرجاء متابعة الطالب.${contactLine}`;
+
+            if(matchedStudents.length === 0) {
+                Swal.fire({toast: true, position: 'top', icon: 'info', title: 'لا يوجد طلاب مطابقين', showConfirmButton: false, timer: 2000});
+                return;
+            }
+
+            let phones = matchedStudents.map(s => s.parent_phone || s.phone).filter(p => p);
+            let phonesStr = phones.join('\n');
+
+            let html = `<div style="text-align:right; font-family:'Cairo'; max-height:70vh; overflow-y:auto; overflow-x:hidden; padding:5px;">`;
+            html += `
+                <div style="background:#0f141e; border:1px solid var(--btn-purple); padding:10px; border-radius:8px; margin-bottom:15px;">
+                    <h4 style="color:#c084fc; font-size:13px; text-align:center; margin-bottom:10px;"><i class="fa-solid fa-copy"></i> أدوات الإرسال الجماعي (${matchedStudents.length} طالب)</h4>
+                    <textarea id="bulkPhonesText" style="width:100%; height:50px; font-size:11px; direction:ltr; text-align:left; background:#1e293b; color:#10b981; border:1px solid #334155; border-radius:6px; padding:5px; margin-bottom:5px; resize:none;" readonly>${phonesStr}</textarea>
+                    <button onclick="navigator.clipboard.writeText(document.getElementById('bulkPhonesText').value); Swal.fire({toast:true, position:'top', icon:'success', title:'تم نسخ الأرقام!'});" style="width:100%; background:var(--btn-purple); color:white; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer; margin-bottom:10px;">نسخ الأرقام للإضافة</button>
+                    <p style="font-size:12px; color:#fff; font-weight:bold;">نص الرسالة (قابل للتعديل قبل الإرسال):</p>
+                    <textarea id="bulkMsgText" style="width:100%; height:80px; font-size:11px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:6px; padding:5px; margin-bottom:5px; resize:vertical;">${bulkMessage}</textarea>
+                    <button onclick="navigator.clipboard.writeText(document.getElementById('bulkMsgText').value); Swal.fire({toast:true, position:'top', icon:'success', title:'تم نسخ الرسالة!'});" style="width:100%; background:var(--btn-blue); color:white; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">نسخ نص الرسالة</button>
+                </div>
+                <hr style="border-color:#334155; margin:10px 0;">
+                <h4 style="font-size:13px; color:#e2e8f0; font-weight:900; text-align:center; margin-bottom:8px;">إرسال فردي سريع</h4>
+            `;
+
+            matchedStudents.forEach(stu => {
+                let phone = stu.parent_phone || stu.phone || "";
+                let extraInfo = '';
+                if(condition === 'late' && stu.temp_late) extraInfo = `<span style="color:#ef4444; font-size:10px;">(تأخير ${stu.temp_late} دقيقة)</span>`;
+                if(condition === 'no_hw' && stu.temp_hw === 'incomplete') extraInfo = `<span style="color:#f59e0b; font-size:10px;">(الواجب ناقص)</span>`;
+                if(condition === 'warning') extraInfo = `<span style="color:#ef4444; font-size:10px;">(${stu.absence_count} غياب)</span>`;
+
+                html += `
+                    <div style="background:#0f141e; padding:10px; margin-bottom:6px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; border: 1px solid #334155;">
+                        <div style="color:white; font-size:12px; font-weight:bold;">${stu.student_name} <br>${extraInfo}</div>
+                        <button onclick="window.sendIndividualWhatsAppFromModal('${phone}')" style="background:#25D366; color:white; border:none; padding:6px 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                    </div>`;
+            });
+            html += '</div>';
+
+            Swal.fire({ title: 'نتائج الاستدعاء', html: html, showConfirmButton: false, showCloseButton: true });
+        };
+
+        // ================= أدوات الغرفة الذكية والـ 18 إضافة =================
+        function checkDayMatch(dateStr, groupId) {
+            let grp = window.allGroupsData.find(g => g.id === groupId); if (!grp) return true;
+            let dayName = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][new Date(dateStr).getDay()];
+            if (!JSON.stringify(grp.schedules || grp.days || grp.schedule || grp.group_days || "").includes(dayName)) {
+                requestAnimationFrame(() => Swal.fire({toast:true, position:'top', icon:'warning', title:`تنبيه: يوم ${dayName} ليس من الأيام المجدولة!`, timer:3500, showConfirmButton:false}));
+                return false;
+            }
+            return true;
+        }
+
+        function getStandardDate() { return document.getElementById('crDateDisplay').innerText.trim(); }
+        function getCurrentIsoDate() { return document.getElementById('crDatePicker').value || window.getLocalIsoDate(); }
+        function getCurrentLectureTitle() { return (document.getElementById('crLectureTitle')?.value || '').trim(); }
+
+        function loadSessionMemoryForDate(groupId, isoDate, formattedDate) {
+            window.currentSessionMemory = {};
+            let detectedLectureTitle = '';
+            let detectedQuizMax = 0;
+            let detectedQuizTitle = '';
+
+            window.allStudentsData.filter(s => s.group_id === groupId && !s.is_suspended).forEach(s => {
+                let mem = { att: 'none', hw: 'none', late_mins: '', note: '', method: 'none', quizGrade: '', quizStatus: '' };
+                if (Array.isArray(s.history)) {
+                    let rec = s.history.find(h => h.iso_date === isoDate || h.date === formattedDate);
+                    if (rec) {
+                        mem.att = rec.att || 'none';
+                        mem.hw = rec.hw || 'none';
+                        mem.note = rec.note || '';
+                        mem.method = rec.method || 'manual';
+                        mem.late_mins = rec.late_mins || '';
+                        if (!detectedLectureTitle && rec.lecture_title) detectedLectureTitle = rec.lecture_title;
+                    }
+                }
+                if (Array.isArray(s.grades)) {
+                    let gRec = s.grades.find(g => g.iso_date === isoDate || g.date === formattedDate);
+                    if (gRec) {
+                        mem.quizStatus = gRec.status || '';
+                        mem.quizGrade = gRec.status === 'tested' ? (gRec.grade ?? '') : '';
+                        if (!detectedQuizMax && Number(gRec.max) > 0) detectedQuizMax = Number(gRec.max);
+                        if (!detectedQuizTitle && gRec.type) detectedQuizTitle = gRec.type;
+                    }
+                }
+                window.currentSessionMemory[s.barcode] = mem;
+            });
+
+            const lecInput = document.getElementById('crLectureTitle');
+            if (lecInput) lecInput.value = detectedLectureTitle;
+
+            const qBtn = document.getElementById('btnQuizModeToggle');
+            if (qBtn && !window.quizModeConfig.active) {
+                qBtn.innerHTML = detectedQuizMax > 0
+                    ? '<i class="fa-solid fa-file-pen"></i> كويز (موجود)'
+                    : '<i class="fa-solid fa-file-pen"></i> رصد كويز';
+            }
+            if (detectedQuizMax > 0 && window.quizModeConfig.active) {
+                window.quizModeConfig.max = detectedQuizMax;
+                if (detectedQuizTitle) window.quizModeConfig.title = detectedQuizTitle;
+                window.updateQuizBannerUI();
+            }
+        }
+
+        window.applyCompactModeUI = function() {
+            const list = document.getElementById('crStudentsList');
+            const btn = document.getElementById('btnCompactToggle');
+            if (list) list.classList.toggle('compact-mode', window.isCompactMode);
+            if (btn) {
+                btn.classList.toggle('active', window.isCompactMode);
+                btn.innerHTML = window.isCompactMode
+                    ? '<i class="fa-solid fa-expand"></i> عادي'
+                    : '<i class="fa-solid fa-compress"></i> مضغوط';
+            }
+        };
+
+        window.toggleCompactMode = function() {
+            window.isCompactMode = !window.isCompactMode;
+            try { localStorage.setItem('alfayrooz_room_compact', window.isCompactMode ? '1' : '0'); } catch {}
+            window.applyCompactModeUI();
+        };
+
+        window.hideUndoBanner = function() {
+            window.lastBulkUndoSnapshot = null;
+            const b = document.getElementById('undoBanner');
+            if (b) b.classList.remove('show');
+        };
+
+        window.showUndoBanner = function(label, count) {
+            const b = document.getElementById('undoBanner');
+            const t = document.getElementById('undoBannerText');
+            if (t) t.innerText = `تم تنفيذ: ${label} (${count} طالب)`;
+            if (b) b.classList.add('show');
+        };
+
+        window.openRoom = function(groupId, groupName, monthlyPrice) {
+            window.activeRoomId = groupId;
+            window.hideUndoBanner();
+            window.quizModeConfig = { active: false, max: 10, title: 'كويز حصة' };
+            window.updateQuizBannerUI();
+
+            document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+            document.querySelector('.filter-pill')?.classList.add('active');
+            window.currentFilter = 'all';
+            document.getElementById('crSearchInput').value = '';
+            document.getElementById('crGroupName').innerHTML = `<i class="fa-solid fa-door-open"></i> ${groupName}`;
+            document.getElementById('classroomOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('classroomModal').classList.add('open'), 10);
+            if (typeof window.updateAutoSmsUI === 'function') window.updateAutoSmsUI();
+
+            window.applyCompactModeUI();
+
+            let todayStr = getStandardDate();
+            let isoDate = getCurrentIsoDate();
+            loadSessionMemoryForDate(groupId, isoDate, todayStr);
+            window.applyFilters();
+            checkDayMatch(isoDate, groupId);
+        };
+
+        window.closeRoomModal = function() {
+            stopRoomCameraIfActive();
+            document.getElementById('classroomModal').classList.remove('open');
+            setTimeout(() => {
+                document.getElementById('classroomOverlay').style.display = 'none';
+                window.activeRoomId = null;
+            }, 300);
+        };
+
+        window.changeSessionDate = function(newDateStr) {
+            if (!newDateStr) return;
+            const [yy, mm, dd] = newDateStr.split('-').map(Number);
+            const dObj = new Date(yy, mm - 1, dd);
+            const formatted = dObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+            document.getElementById('crDatePicker').value = newDateStr;
+            document.getElementById('crDateDisplay').innerText = formatted;
+            window.hideUndoBanner();
+
+            loadSessionMemoryForDate(window.activeRoomId, newDateStr, formatted);
+            window.applyFilters();
+            checkDayMatch(newDateStr, window.activeRoomId);
+            requestAnimationFrame(() => Swal.fire({toast: true, position: 'top', icon: 'info', title: `تاريخ الحصة:\n${formatted}`, timer: 1500, showConfirmButton: false}));
+        };
+
+        // ================= سجل الحصص السابقة للمجموعة =================
+        window.openPreviousSessionsModal = function() {
+            if (!window.activeRoomId) return;
+            const students = window.allStudentsData.filter(s => s.group_id === window.activeRoomId);
+            const sessionsMap = {};
+
+            students.forEach(s => {
+                if (!Array.isArray(s.history)) return;
+                s.history.forEach(h => {
+                    if (!h || !h.att || h.att === 'none') return;
+                    const iso = window.normalizeRecordIso(h);
+                    if (!iso) return;
+                    if (!sessionsMap[iso]) {
+                        sessionsMap[iso] = { iso, displayDate: h.date || iso, present: 0, absent: 0, title: '' };
+                    }
+                    if (h.att === 'present' || h.att === 'late') sessionsMap[iso].present++;
+                    else if (window.isAbsenceAtt(h.att)) sessionsMap[iso].absent++;
+                    if (!sessionsMap[iso].title && h.lecture_title) sessionsMap[iso].title = h.lecture_title;
+                });
+            });
+
+            const list = Object.values(sessionsMap).sort((a, b) => b.iso.localeCompare(a.iso));
+            const curIso = getCurrentIsoDate();
+
+            const html = list.length === 0
+                ? '<div style="text-align:center; padding:18px; color:#94a3b8;">لا توجد حصص سابقة مسجلة لهذه المجموعة بعد.</div>'
+                : `<div style="max-height:58vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">` + list.map(item => `
+                    <div onclick="Swal.close(); window.changeSessionDate('${item.iso}');" style="background:#0f141e; border:1px solid ${item.iso === curIso ? '#3b82f6' : '#334155'}; border-radius:8px; padding:9px 10px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <div style="text-align:right;">
+                            <div style="color:#fff; font-size:12px; font-weight:900;">${item.displayDate}</div>
+                            ${item.title ? `<div style="color:#fbbf24; font-size:10px; font-weight:800;"><i class="fa-solid fa-chalkboard"></i> ${item.title}</div>` : ''}
+                        </div>
+                        <div style="display:flex; gap:4px; flex-shrink:0; font-size:10px; font-weight:900;">
+                            <span style="background:rgba(16,185,129,0.16); color:#34d399; padding:2px 6px; border-radius:5px;">✔ ${item.present}</span>
+                            <span style="background:rgba(239,68,68,0.16); color:#f87171; padding:2px 6px; border-radius:5px;">✖ ${item.absent}</span>
+                        </div>
+                    </div>
+                `).join('') + `</div>`;
+
+            Swal.fire({ title: '📅 سجل الحصص السابقة', html, confirmButtonText: 'إغلاق', confirmButtonColor: '#475569' });
+        };
+
+        // ================= عنوان محاضرة اليوم =================
+        window.onLectureTitleChanged = function() {
+            // يتم حفظه تلقائياً مع أي تسجيل جديد، أو يمكن تثبيته للكل بزر تثبيت
+        };
+
+        window.applyLectureTitleToTodayRecords = async function() {
+            const title = getCurrentLectureTitle();
+            if (!title) {
+                Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'اكتب عنوان المحاضرة أولاً', timer: 1600, showConfirmButton: false });
+                return;
+            }
+            const isoDate = getCurrentIsoDate();
+            const todayStr = getStandardDate();
+            const targetCodes = Object.keys(window.currentSessionMemory).filter(code => {
+                const m = window.currentSessionMemory[code];
+                return m && (m.att !== 'none' || m.hw !== 'none');
+            });
+
+            if (targetCodes.length === 0) {
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم حفظ العنوان وسيُرفق تلقائياً مع تحضير الطلاب ✅', timer: 2000, showConfirmButton: false });
+                return;
+            }
+
+            Swal.fire({ title: `تثبيت العنوان على ${targetCodes.length} طالب...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                for (let i = 0; i < targetCodes.length; i += 10) {
+                    const batch = targetCodes.slice(i, i + 10);
+                    await Promise.all(batch.map(code => {
+                        const stu = window.allStudentsData.find(s => s.barcode === code);
+                        if (!stu || !Array.isArray(stu.history)) return Promise.resolve();
+                        const hist = [...stu.history];
+                        const idx = hist.findIndex(h => h.iso_date === isoDate || h.date === todayStr);
+                        if (idx !== -1) {
+                            hist[idx] = { ...hist[idx], lecture_title: title };
+                            return updateDoc(doc(db, "centers", currentCenterId, "students", code), { history: hist });
+                        }
+                        return Promise.resolve();
+                    }));
+                }
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم تثبيت عنوان المحاضرة لـ ${targetCodes.length} طالب ✅`, timer: 1800, showConfirmButton: false });
+            } catch {
+                Swal.fire('خطأ', 'تعذر تحديث بعض السجلات.', 'error');
+            }
+        };
+
+        // ================= الترتيب + رصد الكويز السريع =================
+        window.changeRoomSort = function(sortMode) {
+            window.currentRoomSort = sortMode;
+            window.applyFilters();
+        };
+
+        window.updateQuizBannerUI = function() {
+            const banner = document.getElementById('quizActiveBanner');
+            const info = document.getElementById('quizBannerInfo');
+            const btn = document.getElementById('btnQuizModeToggle');
+            if (window.quizModeConfig.active) {
+                if (banner) banner.classList.add('show');
+                if (info) info.innerHTML = `<i class="fa-solid fa-file-pen"></i> ${window.quizModeConfig.title} — الدرجة العظمى: <b>${window.quizModeConfig.max}</b>`;
+                if (btn) { btn.classList.add('active'); btn.innerHTML = `<i class="fa-solid fa-check"></i> كويز (${window.quizModeConfig.max})`; }
+            } else {
+                if (banner) banner.classList.remove('show');
+                if (btn) { btn.classList.remove('active'); btn.innerHTML = `<i class="fa-solid fa-file-pen"></i> رصد كويز`; }
+            }
+        };
+
+        window.toggleQuizMode = async function() {
+            if (window.quizModeConfig.active) {
+                window.disableQuizMode();
+                return;
+            }
+            const { value: qVals } = await Swal.fire({
+                title: '📝 تفعيل رصد كويز / امتحان سريع',
+                html: `
+                    <div class="swal-form-group"><label>اسم الامتحان / الكويز:</label><input id="qz-title" value="${window.quizModeConfig.title || 'كويز حصة'}" placeholder="مثلاً: كويز الدرس الأول"></div>
+                    <div class="swal-form-group"><label>الدرجة العظمى:</label><input id="qz-max" type="number" min="1" value="${window.quizModeConfig.max || 10}"></div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'تفعيل خانات الدرجات',
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#8b5cf6',
+                preConfirm: () => {
+                    const maxVal = Number(document.getElementById('qz-max').value);
+                    if (!maxVal || maxVal <= 0) { Swal.showValidationMessage('أدخل درجة عظمى صحيحة'); return false; }
+                    return { title: document.getElementById('qz-title').value.trim() || 'كويز حصة', max: maxVal };
+                }
+            });
+            if (qVals) {
+                window.quizModeConfig = { active: true, max: qVals.max, title: qVals.title };
+                window.updateQuizBannerUI();
+                window.renderRoomPage(window.currentRoomPage);
+            }
+        };
+
+        window.disableQuizMode = function() {
+            window.quizModeConfig.active = false;
+            window.updateQuizBannerUI();
+            window.renderRoomPage(window.currentRoomPage);
+        };
+
+        window.saveQuickQuizGrade = async function(barcode, status, rawGradeVal) {
+            const stu = window.allStudentsData.find(s => s.barcode === barcode);
+            if (!stu) return;
+            const isoDate = getCurrentIsoDate();
+            const todayStr = getStandardDate();
+            const maxVal = Number(window.quizModeConfig.max) || 10;
+            const qTitle = window.quizModeConfig.title || 'كويز حصة';
+
+            let grades = Array.isArray(stu.grades) ? [...stu.grades] : [];
+            const idx = grades.findIndex(g => g.iso_date === isoDate || g.date === todayStr);
+
+            if (status === 'absent') {
+                const isAlreadyAbs = window.currentSessionMemory[barcode]?.quizStatus === 'absent';
+                if (isAlreadyAbs) {
+                    if (idx !== -1) grades.splice(idx, 1);
+                    window.currentSessionMemory[barcode].quizStatus = '';
+                    window.currentSessionMemory[barcode].quizGrade = '';
+                } else {
+                    const rec = { iso_date: isoDate, date: todayStr, type: qTitle, status: 'absent', grade: 0, max: maxVal };
+                    if (idx !== -1) grades[idx] = rec; else grades.push(rec);
+                    window.currentSessionMemory[barcode].quizStatus = 'absent';
+                    window.currentSessionMemory[barcode].quizGrade = '';
+                }
+            } else {
+                const strVal = String(rawGradeVal ?? '').trim();
+                if (strVal === '') {
+                    if (idx !== -1) grades.splice(idx, 1);
+                    window.currentSessionMemory[barcode].quizStatus = '';
+                    window.currentSessionMemory[barcode].quizGrade = '';
+                } else {
+                    const numGrade = Number(strVal);
+                    if (isNaN(numGrade) || numGrade < 0) return;
+                    const rec = { iso_date: isoDate, date: todayStr, type: qTitle, status: 'tested', grade: numGrade, max: maxVal };
+                    if (idx !== -1) grades[idx] = rec; else grades.push(rec);
+                    window.currentSessionMemory[barcode].quizStatus = 'tested';
+                    window.currentSessionMemory[barcode].quizGrade = numGrade;
+                }
+            }
+
+            stu.grades = grades;
+            await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { grades });
+            window.renderRoomPage(window.currentRoomPage);
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم حفظ درجة ${stu.student_name} ✅`, timer: 900, showConfirmButton: false });
+        };
+
+        // ================= تحصيل الاشتراك السريع من داخل الغرفة =================
+        window.quickTogglePaymentInRoom = async function(barcode) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if (!s) return;
+            const grp = window.allGroupsData.find(g => g.id === s.group_id);
+            const curStatus = window.getStudentCurrentPayStatus(s);
+            const amount = Number(s.sub_val) || Number(grp?.monthly_price) || 0;
+
+            window._applyRoomPay = async function(newStatus) {
+                Swal.close();
+                const now = new Date();
+                const { unpadded: currentMonthKey } = window.getCurrentMonthKeys();
+                const monthNamesAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+                const monthLabel = `${monthNamesAr[now.getMonth()]} ${now.getFullYear()}`;
+                const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+                const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                const role = sessionStorage.getItem("userRole");
+                const collector = role === "supervisor"
+                    ? ("المشرف: " + (sessionStorage.getItem("supervisorName") || "مشرف"))
+                    : (document.getElementById("headerTeacherName")?.innerText || "الإدارة");
+
+                let updateData = { payment_status: newStatus, [`payments.${currentMonthKey}`]: newStatus };
+                if (newStatus === 'paid') {
+                    updateData.payment_month = currentMonthKey;
+                    updateData[`payments_history.${currentMonthKey}`] = {
+                        status: 'paid', amount, paid_at: now.toISOString(), date_str: dateStr, time_str: timeStr, by: collector, month_label: monthLabel
+                    };
+                } else if (newStatus === 'exempt') {
+                    const { value: r } = await Swal.fire({ title: 'سبب الإعفاء:', input: 'text', showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء' });
+                    if (!r) return;
+                    updateData.exemption_reason = r;
+                    updateData[`payments_history.${currentMonthKey}`] = {
+                        status: 'exempt', reason: r, paid_at: now.toISOString(), date_str: dateStr, time_str: timeStr, by: collector, month_label: monthLabel
+                    };
+                } else {
+                    updateData[`payments_history.${currentMonthKey}`] = {
+                        status: 'unpaid', updated_at: now.toISOString(), by: collector, month_label: monthLabel
+                    };
+                }
+
+                await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), updateData);
+                if (!s.payments) s.payments = {};
+                s.payments[currentMonthKey] = newStatus;
+                s.payment_status = newStatus;
+                if (newStatus === 'paid') s.payment_month = currentMonthKey;
+                window.renderRoomPage(window.currentRoomPage);
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: newStatus === 'paid' ? `تم تحصيل ${amount} ج بنجاح 🟢` : 'تم تحديث حالة الاشتراك', timer: 1400, showConfirmButton: false });
+            };
+
+            Swal.fire({
+                title: `💰 اشتراك: ${s.student_name}`,
+                html: `
+                    <div style="text-align:center; font-size:12px; color:#94a3b8; margin-bottom:10px;">
+                        قيمة الاشتراك: <strong style="color:#fbbf24;">${amount} ج</strong>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:7px;">
+                        <button onclick="window._applyRoomPay('paid')" class="action-btn" style="background:#10b981; margin:0; ${curStatus==='paid'?'border:2px solid #fff;':''}"><i class="fa-solid fa-check-circle"></i> تسجيل مدفوع (${amount} ج) 🟢</button>
+                        <button onclick="window._applyRoomPay('unpaid')" class="action-btn" style="background:#ef4444; margin:0; ${curStatus==='unpaid'?'border:2px solid #fff;':''}"><i class="fa-solid fa-circle-xmark"></i> لم يدفع 🔴</button>
+                        <button onclick="window._applyRoomPay('exempt')" class="action-btn" style="background:#f59e0b; color:#000; margin:0; ${curStatus==='exempt'?'border:2px solid #fff;':''}"><i class="fa-solid fa-star"></i> معفى من المصروفات 🟡</button>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'إغلاق'
+            });
+        };
+
+        // ================= تواصل سريع (واتساب / اتصال) من داخل الغرفة =================
+        window.quickCallFromRoom = function(barcode) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            const phone = (s && (s.parent_phone || s.phone) || '').trim();
+            if (!phone) {
+                Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'لا يوجد رقم مسجل لولي الأمر', timer: 1800, showConfirmButton: false });
+                return;
+            }
+            window.open(`tel:${phone}`);
+        };
+
+        window.quickWhatsAppFromRoom = function(barcode) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            const phone = (s && (s.parent_phone || s.phone) || '').trim();
+            if (!phone) {
+                Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'لا يوجد رقم واتساب مسجل لولي الأمر', timer: 1800, showConfirmButton: false });
+                return;
+            }
+            const mem = window.currentSessionMemory[barcode] || {};
+            const teacherName = document.getElementById("headerTeacherName")?.innerText || "إدارة السنتر";
+            const dateTxt = getStandardDate();
+            const lecTitle = getCurrentLectureTitle();
+            const lecPart = lecTitle ? ` (${lecTitle})` : '';
+            const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+            const repLink = `${basePath}/report.html?code=${s.barcode}&c=${currentCenterId}`;
+
+            let msg = '';
+            if (window.isAbsenceAtt(mem.att)) {
+                msg = `السيد ولي أمر الطالب/ة: *${s.student_name}*\nنحيط سيادتكم علماً بتغيّب الطالب عن حصة يوم ${dateTxt}${lecPart}.\nلمتابعة التقرير الشامل:\n${repLink}\n\nمع تحيات: ${teacherName}`;
+            } else if (mem.hw === 'not_done' || mem.hw === 'incomplete') {
+                msg = `السيد ولي أمر الطالب/ة: *${s.student_name}*\nيرجى العلم بأن الطالب ${mem.hw === 'incomplete' ? 'سلّم الواجب ناقصاً' : 'لم يسلّم الواجب'} في حصة يوم ${dateTxt}${lecPart}.\nلمتابعة التقرير:\n${repLink}\n\nمع تحيات: ${teacherName}`;
+            } else {
+                msg = `مرحباً ولي أمر الطالب/ة: *${s.student_name}*\nيمكنكم متابعة تقرير الطالب المحدث من الرابط التالي:\n${repLink}\n\nمع تحيات: ${teacherName}`;
+            }
+            window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        // ================= ملاحظات سريعة بضغطة واحدة =================
+        window.addQuickNote = async function(barcode, phrase) {
+            const mem = window.currentSessionMemory[barcode];
+            if (!mem) return;
+            const cur = (mem.note || '').trim();
+            let next = phrase;
+            if (cur) {
+                if (cur.includes(phrase)) return;
+                next = `${cur} • ${phrase}`;
+            }
+            const desk = document.getElementById(`desk_${barcode}`);
+            const ta = desk ? desk.querySelector('.note-area') : null;
+            if (ta) ta.value = next;
+            await window.updateStuDataAndSave(barcode, 'note', next);
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم إضافة الملاحظة', timer: 800, showConfirmButton: false });
+        };
+
+        window.updateRoomBadge = function() {
+            let badge = document.getElementById('roomStatusBadge'); let isDealt = false;
+            for(let key in window.currentSessionMemory) { if(window.currentSessionMemory[key].att !== 'none' || window.currentSessionMemory[key].hw !== 'none') { isDealt = true; break; } }
+            if(isDealt) { badge.innerHTML = `<i class="fa-solid fa-check-double"></i> تم التعامل`; badge.style.background = 'rgba(16, 185, 129, 0.15)'; badge.style.color = '#10b981'; }
+            else { badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> لم يتم التحضير`; badge.style.background = 'rgba(239, 68, 68, 0.15)'; badge.style.color = '#ef4444'; }
+        };
+
+        window.updateRoomCounters = function() {
+            let all = 0, not_dealt = 0, dealt = 0, present = 0, absent = 0;
+            let students = window.allStudentsData.filter(s => s.group_id === window.activeRoomId && !s.is_suspended);
+            all = students.length;
+            students.forEach(s => {
+                let mem = window.currentSessionMemory[s.barcode];
+                if(mem) {
+                    if (mem.att === 'none' && mem.hw === 'none') not_dealt++; else dealt++;
+                    if (mem.att === 'present' || mem.att === 'late') present++;
+                    if (window.isAbsenceAtt(mem.att)) absent++;
+                }
+            });
+            if(document.getElementById('cnt-all')) {
+                document.getElementById('cnt-all').innerText = all;
+                document.getElementById('cnt-not-dealt').innerText = not_dealt;
+                document.getElementById('cnt-dealt').innerText = dealt;
+                document.getElementById('cnt-present').innerText = present;
+                document.getElementById('cnt-absent').innerText = absent;
+            }
+        };
+
+        window.setFilter = function(btn, type) {
+            document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            window.currentFilter = type;
+            window.applyFilters();
+        };
+
+        window.applyFilters = function() {
+            const q = document.getElementById('crSearchInput').value.trim().toLowerCase();
+            let studentsInRoom = window.allStudentsData.filter(s => s.group_id === window.activeRoomId && !s.is_suspended);
+
+            let filtered = studentsInRoom.filter(s => {
+                const name = (s.student_name || '').toLowerCase();
+                const code = (s.barcode || '').toLowerCase();
+                const mem = window.currentSessionMemory[s.barcode] || { att: 'none', hw: 'none' };
+                const att = mem.att; const hw = mem.hw;
+                let show = (name.includes(q) || code.includes(q));
+                if(window.currentFilter === 'absent' && !window.isAbsenceAtt(att)) show = false;
+                if(window.currentFilter === 'present' && att !== 'present' && att !== 'late') show = false;
+                if(window.currentFilter === 'not_dealt' && (att !== 'none' || hw !== 'none')) show = false;
+                if(window.currentFilter === 'dealt' && att === 'none' && hw === 'none') show = false;
+                return show;
+            });
+
+            if (window.currentRoomSort === 'name') {
+                filtered.sort((a, b) => (a.student_name || '').localeCompare(b.student_name || '', 'ar'));
+            } else if (window.currentRoomSort === 'code') {
+                filtered.sort((a, b) => Number(a.barcode || 0) - Number(b.barcode || 0));
+            } else if (window.currentRoomSort === 'absence') {
+                filtered.sort((a, b) => (b.absence_count || 0) - (a.absence_count || 0));
+            } else if (window.currentRoomSort === 'unpaid') {
+                const rank = (s) => { const st = window.getStudentCurrentPayStatus(s); return st === 'unpaid' ? 0 : (st === 'exempt' ? 1 : 2); };
+                filtered.sort((a, b) => rank(a) - rank(b));
+            }
+
+            window.currentFilteredRoomStudents = filtered;
+            window.updateRoomCounters();
+            window.updateRoomBadge();
+            window.renderRoomPage(1);
+        };
+
+        window.renderRoomPage = function(page) {
+            window.currentRoomPage = page;
+            const list = document.getElementById('crStudentsList');
+            const curIso = getCurrentIsoDate();
+
+            if(window.currentFilteredRoomStudents.length === 0) {
+                list.innerHTML = '<div style="text-align:center; padding:20px; color:gray; font-size:12px;">لا يوجد طلاب مطابقين...</div>';
+                return;
+            }
+
+            const startIndex = (page - 1) * window.itemsPerPage;
+            const endIndex = startIndex + window.itemsPerPage;
+            const pageStudents = window.currentFilteredRoomStudents.slice(startIndex, endIndex);
+
+            let html = '';
+            pageStudents.forEach(s => {
+                let mem = window.currentSessionMemory[s.barcode] || { att: 'none', hw: 'none', late_mins: '', note: '', quizGrade: '', quizStatus: '' };
+                let absCount = s.absence_count || 0;
+                let absBadgeHtml = absCount >= 3
+                    ? `<button class="danger-badge" onclick="showAbsenceDetails('${s.barcode}')"><i class="fa-solid fa-triangle-exclamation"></i> إنذار (${absCount})</button>`
+                    : `<span class="abs-badge">الغياب: ${absCount}</span>`;
+
+                let missedPrevHtml = window.didMissPreviousSession(s, curIso)
+                    ? `<span class="missed-prev-badge"><i class="fa-solid fa-clock-rotate-left"></i> غاب الماضية</span>`
+                    : '';
+
+                let paySt = window.getStudentCurrentPayStatus(s);
+                let payPillHtml = paySt === 'paid'
+                    ? `<button class="pay-quick-pill pay-quick-paid" onclick="window.quickTogglePaymentInRoom('${s.barcode}')">دفع 🟢</button>`
+                    : (paySt === 'exempt'
+                        ? `<button class="pay-quick-pill pay-quick-exempt" onclick="window.quickTogglePaymentInRoom('${s.barcode}')">معفى 🟡</button>`
+                        : `<button class="pay-quick-pill pay-quick-unpaid" onclick="window.quickTogglePaymentInRoom('${s.barcode}')">لم يدفع 🔴</button>`);
+
+                let pvInfo = window.getParentViewInfo(s);
+                let pvMiniHtml = `<span class="pv-mini-badge" style="font-size:9px; font-weight:800; color:${pvInfo.color}; background:${pvInfo.bg}; padding:2px 6px; border-radius:4px;">${pvInfo.label}</span>`;
+
+                let quizHtml = '';
+                if (window.quizModeConfig.active) {
+                    const isQAbs = mem.quizStatus === 'absent';
+                    quizHtml = `
+                        <div class="quiz-row">
+                            <label><i class="fa-solid fa-file-pen"></i> درجة الكويز:</label>
+                            <input type="number" step="0.5" min="0" max="${window.quizModeConfig.max}" class="quiz-grade-input" value="${isQAbs ? '' : (mem.quizGrade ?? '')}" placeholder="--" onchange="window.saveQuickQuizGrade('${s.barcode}', 'tested', this.value)">
+                            <span class="quiz-max-lbl">/ ${window.quizModeConfig.max}</span>
+                            <button class="btn-quiz-abs ${isQAbs ? 'active' : ''}" onclick="window.saveQuickQuizGrade('${s.barcode}', 'absent', 0)">غاب امتحان</button>
+                        </div>
+                    `;
+                }
+
+                const safeNote = String(mem.note || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                html += `
+                    <div class="desk-card" id="desk_${s.barcode}" data-att="${mem.att}" data-hw="${mem.hw}">
+                        <div class="desk-head">
+                            <h5 class="stu-name"><i class="fa-solid fa-user-graduate" style="color:var(--btn-cyan);"></i> ${s.student_name}</h5>
+                            <div class="desk-head-actions">
+                                ${payPillHtml}
+                                <button class="btn-mini-contact btn-mini-wa" title="واتساب ولي الأمر" onclick="window.quickWhatsAppFromRoom('${s.barcode}')"><i class="fa-brands fa-whatsapp"></i></button>
+                                <button class="btn-mini-contact btn-mini-call" title="اتصال بولي الأمر" onclick="window.quickCallFromRoom('${s.barcode}')"><i class="fa-solid fa-phone"></i></button>
+                                <button class="btn-edit-student" title="تعديل يدوي" onclick="editStudentRecords('${s.barcode}')"><i class="fa-solid fa-gear"></i></button>
+                                <span class="stu-code">${s.barcode}</span>
+                            </div>
+                        </div>
+                        <div class="desk-badges-row">
+                            <div class="desk-badges-left">${absBadgeHtml}${missedPrevHtml}</div>
+                            ${pvMiniHtml}
+                        </div>
+                        <div class="ctrl-group">
+                            <span class="ctrl-label">تسجيل الحضور</span>
+                            <div class="seg-row">
+                                <button class="seg-btn ${mem.att==='present'?'active':''}" data-val="present" onclick="handleManualStateChange('${s.barcode}', 'att', 'present')">حاضر</button>
+                                <button class="seg-btn ${mem.att==='absent'?'active':''}" data-val="absent" onclick="handleManualStateChange('${s.barcode}', 'att', 'absent')">غائب</button>
+                                <button class="seg-btn ${mem.att==='excused'?'active':''}" data-val="excused" onclick="handleManualStateChange('${s.barcode}', 'att', 'excused')">إذن</button>
+                                <button class="seg-btn ${mem.att==='late'?'active':''}" data-val="late" onclick="handleManualStateChange('${s.barcode}', 'att', 'late')">متأخر</button>
+                            </div>
+                            <div class="late-box ${mem.att==='late'?'show':''}" id="latebox_${s.barcode}">
+                                <span><i class="fa-regular fa-clock"></i> التأخير:</span>
+                                <input type="number" class="late-input" value="${mem.late_mins}" placeholder="د" oninput="updateStuDataAndSave('${s.barcode}', 'late_mins', this.value)">
+                            </div>
+                        </div>
+                        <div class="ctrl-group">
+                            <span class="ctrl-label">الواجب</span>
+                            <div class="seg-row">
+                                <button class="seg-btn ${mem.hw==='done'?'active':''}" data-val="done" onclick="handleManualStateChange('${s.barcode}', 'hw', 'done')">سلم</button>
+                                <button class="seg-btn ${mem.hw==='not_done'?'active':''}" data-val="not_done" onclick="handleManualStateChange('${s.barcode}', 'hw', 'not_done')">لم يسلم</button>
+                                <button class="seg-btn ${mem.hw==='incomplete'?'active':''}" data-val="incomplete" onclick="handleManualStateChange('${s.barcode}', 'hw', 'incomplete')">ناقص</button>
+                            </div>
+                        </div>
+                        ${quizHtml}
+                        <textarea class="note-area" placeholder="أضف ملاحظة..." onchange="updateStuDataAndSave('${s.barcode}', 'note', this.value)">${safeNote}</textarea>
+                        <div class="quick-notes-row">
+                            <button class="qn-chip" onclick="window.addQuickNote('${s.barcode}', 'متميز ومشارك')">⭐ متميز ومشارك</button>
+                            <button class="qn-chip" onclick="window.addQuickNote('${s.barcode}', 'نسي المذكرة')">📘 نسي المذكرة</button>
+                            <button class="qn-chip" onclick="window.addQuickNote('${s.barcode}', 'يحتاج تركيز')">🎯 يحتاج تركيز</button>
+                            <button class="qn-chip" onclick="window.addQuickNote('${s.barcode}', 'تحسّن ملحوظ')">📈 تحسّن ملحوظ</button>
+                        </div>
+                    </div>`;
+            });
+
+            const totalPages = Math.ceil(window.currentFilteredRoomStudents.length / window.itemsPerPage);
+            if(totalPages > 1) {
+                html += '<div class="pagination-container">';
+                for(let i=1; i<=totalPages; i++) {
+                    html += `<button class="page-btn ${i === page ? 'active' : ''}" onclick="window.renderRoomPage(${i})">${i}</button>`;
+                }
+                html += '</div>';
+            }
+
+            if(list.innerHTML !== html) {
+                list.innerHTML = html;
+            }
+        };
+
+        window.saveStudentSessionToDB = async function(barcode, att, hw, note, method) {
+            let stu = window.allStudentsData.find(s => s.barcode === barcode); if(!stu) return;
+            let todayStr = getStandardDate();
+            let isoDate = getCurrentIsoDate();
+            let lecTitle = getCurrentLectureTitle();
+
+            let history = Array.isArray(stu.history) ? [...stu.history] : [];
+            let newAbsCount = stu.absence_count || 0;
+
+            let existingIndex = history.findIndex(h => h.iso_date === isoDate || h.date === todayStr);
+            let currentLateMins = (window.currentSessionMemory[barcode] && window.currentSessionMemory[barcode].late_mins) || '';
+            let prevAtt = existingIndex !== -1 ? (history[existingIndex].att || 'none') : 'none';
+            let prevNotified = existingIndex !== -1 ? (history[existingIndex].notified_status || '') : '';
+
+            let newNotified = prevNotified;
+            if (att !== 'none' && att !== prevAtt && prevNotified !== att) {
+                if (typeof window.sendSilentParentAlert === 'function') {
+                    const sent = window.sendSilentParentAlert(stu, att, isoDate);
+                    if (sent) newNotified = att;
+                }
+            }
+
+            if (existingIndex !== -1) {
+                let oldRecord = history[existingIndex];
+                if (window.isAbsenceAtt(oldRecord.att) && !window.isAbsenceAtt(att)) {
+                    newAbsCount = Math.max(0, newAbsCount - 1);
+                } else if (!window.isAbsenceAtt(oldRecord.att) && window.isAbsenceAtt(att)) {
+                    newAbsCount++;
+                }
+                const finalTitle = lecTitle || oldRecord.lecture_title || '';
+                history[existingIndex] = {
+                    ...oldRecord,
+                    iso_date: isoDate, date: todayStr, att, hw, note, method,
+                    late_mins: currentLateMins, notified_status: newNotified,
+                    ...(finalTitle ? { lecture_title: finalTitle } : {})
+                };
+            } else {
+                if (window.isAbsenceAtt(att)) newAbsCount++;
+                if (att !== 'none' || hw !== 'none' || (note && note.trim() !== '')) {
+                    history.push({
+                        iso_date: isoDate, date: todayStr, att, hw, note, method,
+                        late_mins: currentLateMins, notified_status: newNotified,
+                        ...(lecTitle ? { lecture_title: lecTitle } : {})
+                    });
+                }
+            }
+
+            let updates = { history: history, absence_count: newAbsCount };
+            if (hw !== 'none') updates.last_homework = hw;
+            if (note && note.trim() !== '') updates.last_note = note.trim();
+            if (window.isAbsenceAtt(att)) {
+                updates.last_absent_date = isoDate;
+            } else if (att === 'present' || att === 'late') {
+                updates.last_attend_date = isoDate;
+                updates.last_absent_date = "";
+            }
+
+            stu.history = history;
+            stu.absence_count = newAbsCount;
+            if (updates.last_attend_date !== undefined) stu.last_attend_date = updates.last_attend_date;
+            if (updates.last_absent_date !== undefined) stu.last_absent_date = updates.last_absent_date;
+
+            await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), updates);
+        };
+
+        window.updateStuState = function(barcode, type, val, method) {
+            if (!window.currentSessionMemory[barcode]) return;
+            window.currentSessionMemory[barcode][type] = val;
+            window.currentSessionMemory[barcode].method = method;
+            const desk = document.getElementById(`desk_${barcode}`);
+            if(desk) {
+                desk.setAttribute(`data-${type}`, val);
+                const row = desk.querySelectorAll(`.seg-btn[data-val="${val}"]`)[0]?.parentNode;
+                if(row) {
+                    row.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+                    let activeBtn = row.querySelector(`.seg-btn[data-val="${val}"]`);
+                    if(activeBtn) activeBtn.classList.add('active');
+                }
+                if(type === 'att') {
+                    const lateBox = document.getElementById(`latebox_${barcode}`);
+                    if(lateBox) {
+                        if(val === 'late') lateBox.classList.add('show');
+                        else lateBox.classList.remove('show');
+                    }
+                }
+            }
+            window.updateRoomBadge();
+            window.updateRoomCounters();
+        };
+
+        window.handleManualStateChange = async function(barcode, type, val) {
+            let mem = window.currentSessionMemory[barcode];
+            let finalVal = val;
+            if (mem[type] === val) finalVal = 'none';
+            if (mem.method === 'scanner' && type === 'att' && finalVal !== 'none') {
+                Swal.fire({ title: 'تعديل السجل؟', text: 'تم التحضير بالاسكانر، متأكد من التعديل اليدوي؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم', cancelButtonText: 'إلغاء' }).then(async (res) => {
+                    if (res.isConfirmed) {
+                        window.updateStuState(barcode, type, finalVal, 'manual');
+                        await window.saveStudentSessionToDB(barcode, window.currentSessionMemory[barcode].att, window.currentSessionMemory[barcode].hw, window.currentSessionMemory[barcode].note, 'manual');
+                    }
+                });
+            } else {
+                window.updateStuState(barcode, type, finalVal, 'manual');
+                await window.saveStudentSessionToDB(barcode, window.currentSessionMemory[barcode].att, window.currentSessionMemory[barcode].hw, window.currentSessionMemory[barcode].note, 'manual');
+            }
+        };
+
+        window.updateStuDataAndSave = async function(barcode, field, val) {
+            if (!window.currentSessionMemory[barcode]) return;
+            window.currentSessionMemory[barcode][field] = val;
+            let mem = window.currentSessionMemory[barcode];
+            await window.saveStudentSessionToDB(barcode, mem.att, mem.hw, mem.note, mem.method);
+        };
+
+        // ================= حفظ لقطة التراجع (Undo) وتنفيذ الإجراءات الجماعية =================
+        function captureUndoSnapshot(barcodes, actionLabel) {
+            const records = {};
+            barcodes.forEach(code => {
+                const stu = window.allStudentsData.find(s => s.barcode === code);
+                const mem = window.currentSessionMemory[code];
+                if (!stu || !mem) return;
+                records[code] = {
+                    mem: { ...mem },
+                    history: JSON.parse(JSON.stringify(stu.history || [])),
+                    absence_count: stu.absence_count || 0,
+                    last_attend_date: stu.last_attend_date || '',
+                    last_absent_date: stu.last_absent_date || '',
+                    last_homework: stu.last_homework || ''
+                };
+            });
+            window.lastBulkUndoSnapshot = { actionLabel, records };
+        }
+
+        window.executeBulkUndo = async function() {
+            const snap = window.lastBulkUndoSnapshot;
+            if (!snap) return;
+            const codes = Object.keys(snap.records);
+            Swal.fire({ title: `جاري التراجع عن ${snap.actionLabel}...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                for (let i = 0; i < codes.length; i += 10) {
+                    const batch = codes.slice(i, i + 10);
+                    await Promise.all(batch.map(code => {
+                        const r = snap.records[code];
+                        window.currentSessionMemory[code] = { ...r.mem };
+                        const stu = window.allStudentsData.find(s => s.barcode === code);
+                        if (stu) {
+                            stu.history = r.history;
+                            stu.absence_count = r.absence_count;
+                            stu.last_attend_date = r.last_attend_date;
+                            stu.last_absent_date = r.last_absent_date;
+                        }
+                        return updateDoc(doc(db, "centers", currentCenterId, "students", code), {
+                            history: r.history,
+                            absence_count: r.absence_count,
+                            last_attend_date: r.last_attend_date,
+                            last_absent_date: r.last_absent_date,
+                            last_homework: r.last_homework
+                        });
+                    }));
+                }
+                window.hideUndoBanner();
+                window.applyFilters();
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم التراجع واستعادة الحالات السابقة ↩️', timer: 1600, showConfirmButton: false });
+            } catch {
+                Swal.fire('خطأ', 'تعذر التراجع عن بعض السجلات.', 'error');
+            }
+        };
+
+        window.applyBulk = async function(type, val) {
+            let barcodes = Object.keys(window.currentSessionMemory);
+            if (barcodes.length === 0) return;
+
+            // حماية الواجب الجماعي: يطبق على الحاضرين والمتأخرين فقط
+            if (type === 'hw') {
+                barcodes = barcodes.filter(code => {
+                    const a = window.currentSessionMemory[code]?.att;
+                    return a === 'present' || a === 'late';
+                });
+                if (barcodes.length === 0) {
+                    Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'سجّل حضور الطلاب أولاً — الواجب الجماعي يُطبق على الحاضرين فقط!', timer: 2500, showConfirmButton: false });
+                    return;
+                }
+            }
+
+            const labelsMap = {
+                'att:present': 'حضور الكل',
+                'att:absent': 'غياب الكل',
+                'hw:done': 'تسليم واجب للحاضرين',
+                'hw:not_done': 'عدم تسليم واجب للحاضرين'
+            };
+            const actionLabel = labelsMap[`${type}:${val}`] || 'إجراء جماعي';
+
+            captureUndoSnapshot(barcodes, actionLabel);
+            Swal.fire({ title: `جاري حفظ ${barcodes.length} طالب...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            barcodes.forEach(barcode => window.updateStuState(barcode, type, val, 'manual'));
+
+            try {
+                for (let i = 0; i < barcodes.length; i += 10) {
+                    const batch = barcodes.slice(i, i + 10);
+                    await Promise.all(batch.map(barcode => {
+                        const mem = window.currentSessionMemory[barcode];
+                        return window.saveStudentSessionToDB(barcode, mem.att, mem.hw, mem.note, 'manual');
+                    }));
+                }
+                window.showUndoBanner(actionLabel, barcodes.length);
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم تنفيذ (${actionLabel}) لـ ${barcodes.length} طالب ✅`, timer: 1600, showConfirmButton: false });
+            } catch (e) {
+                Swal.fire('تنبيه', 'حدث خطأ أثناء حفظ بعض الطلاب، يرجى المراجعة.', 'error');
+            }
+        };
+
+        // ================= زر غياب للمتبقي فقط =================
+        window.markRemainingAbsent = async function() {
+            const remainingCodes = Object.keys(window.currentSessionMemory).filter(code => {
+                return window.currentSessionMemory[code]?.att === 'none';
+            });
+
+            if (remainingCodes.length === 0) {
+                Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'جميع طلاب المجموعة تم تسجيل حالتهم بالفعل ✅', timer: 1800, showConfirmButton: false });
+                return;
+            }
+
+            const conf = await Swal.fire({
+                title: 'تسجيل غياب للمتبقي فقط',
+                html: `سيتم تسجيل غياب لـ <b style="color:#f87171;">(${remainingCodes.length})</b> طالب لم يتم تحضيرهم اليوم، مع الحفاظ على جميع الحاضرين كما هم.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: `تسجيل غياب (${remainingCodes.length})`,
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#ef4444'
+            });
+            if (!conf.isConfirmed) return;
+
+            captureUndoSnapshot(remainingCodes, 'غياب للمتبقي فقط');
+            Swal.fire({ title: `جاري تسجيل غياب ${remainingCodes.length} طالب...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            remainingCodes.forEach(code => window.updateStuState(code, 'att', 'absent', 'manual'));
+            try {
+                for (let i = 0; i < remainingCodes.length; i += 10) {
+                    const batch = remainingCodes.slice(i, i + 10);
+                    await Promise.all(batch.map(code => {
+                        const mem = window.currentSessionMemory[code];
+                        return window.saveStudentSessionToDB(code, 'absent', mem.hw, mem.note, 'manual');
+                    }));
+                }
+                window.showUndoBanner('غياب للمتبقي فقط', remainingCodes.length);
+                window.applyFilters();
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم تسجيل غياب ${remainingCodes.length} طالب ✅`, timer: 1600, showConfirmButton: false });
+            } catch {
+                Swal.fire('خطأ', 'حدث خطأ أثناء حفظ الغياب.', 'error');
+            }
+        };
+
+        // ================= ملخص ختامي ذكي عند تثبيت الحصة وإغلاق الغرفة =================
+        window.copySessionAbsentsList = async function() {
+            const grp = window.allGroupsData.find(g => g.id === window.activeRoomId);
+            const absents = window.allStudentsData.filter(s =>
+                s.group_id === window.activeRoomId && !s.is_suspended &&
+                window.isAbsenceAtt(window.currentSessionMemory[s.barcode]?.att)
+            );
+            if (absents.length === 0) {
+                Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'لا يوجد غائبون في هذه الحصة 🎉', timer: 1600, showConfirmButton: false });
+                return;
+            }
+            const lecTitle = getCurrentLectureTitle();
+            let txt = `📋 غياب مجموعة: ${grp?.group_name || ''}\n📅 ${getStandardDate()}${lecTitle ? `\n📚 ${lecTitle}` : ''}\nالإجمالي: ${absents.length} طالب\n\n`;
+            txt += absents.map((s, i) => `${i + 1}- ${s.student_name}${window.currentSessionMemory[s.barcode]?.att === 'excused' ? ' (بعذر)' : ''}`).join('\n');
+            try {
+                await navigator.clipboard.writeText(txt);
+            } catch {
+                const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            }
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم نسخ قائمة الغائبين (${absents.length}) 📋`, timer: 1600, showConfirmButton: false });
+        };
+
+        window.confirmAndSaveSession = function() {
+            const students = window.allStudentsData.filter(s => s.group_id === window.activeRoomId && !s.is_suspended);
+            let pres = 0, late = 0, abs = 0, exc = 0, notDealt = 0, hwDone = 0;
+            students.forEach(s => {
+                const m = window.currentSessionMemory[s.barcode] || { att: 'none', hw: 'none' };
+                if (m.att === 'present') pres++;
+                else if (m.att === 'late') late++;
+                else if (m.att === 'absent') abs++;
+                else if (m.att === 'excused') exc++;
+                else notDealt++;
+                if (m.hw === 'done') hwDone++;
+            });
+
+            const lecTitle = getCurrentLectureTitle();
+            const warnHtml = notDealt > 0
+                ? `<div style="background:rgba(245,158,11,0.14); border:1px solid #f59e0b; color:#fde68a; border-radius:8px; padding:8px; margin-top:8px; font-size:11px;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> يوجد <b>${notDealt}</b> طالب لم تُسجل حالتهم بعد!
+                        <button onclick="Swal.close(); setTimeout(() => window.markRemainingAbsent(), 150);" style="width:100%; margin-top:6px; background:#ef4444; color:#fff; border:none; padding:7px; border-radius:6px; font-family:'Cairo'; font-weight:900; font-size:11px; cursor:pointer;">تسجيل المتبقي (${notDealt}) غياب الآن</button>
+                   </div>`
+                : `<div style="background:rgba(16,185,129,0.14); border:1px solid #10b981; color:#34d399; border-radius:8px; padding:7px; margin-top:8px; font-size:11px; text-align:center;">✔ تم التعامل مع جميع طلاب المجموعة (${students.length})</div>`;
+
+            Swal.fire({
+                title: '📊 ملخص الحصة قبل الإغلاق',
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; text-align:center; margin-bottom:8px;">
+                        ${getStandardDate()}${lecTitle ? `<br><strong style="color:#fbbf24;">${lecTitle}</strong>` : ''}
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
+                        <div style="background:#0f141e; border:1px solid #10b981; border-radius:8px; padding:7px;"><div style="font-size:16px; font-weight:900; color:#34d399;">${pres + late}</div><div style="font-size:10px; color:#cbd5e1;">حضور${late ? ` (منهم ${late} متأخر)` : ''}</div></div>
+                        <div style="background:#0f141e; border:1px solid #ef4444; border-radius:8px; padding:7px;"><div style="font-size:16px; font-weight:900; color:#f87171;">${abs + exc}</div><div style="font-size:10px; color:#cbd5e1;">غياب${exc ? ` (منهم ${exc} بعذر)` : ''}</div></div>
+                        <div style="background:#0f141e; border:1px solid #3b82f6; border-radius:8px; padding:7px;"><div style="font-size:16px; font-weight:900; color:#60a5fa;">${hwDone}</div><div style="font-size:10px; color:#cbd5e1;">واجب مسلم</div></div>
+                        <div style="background:#0f141e; border:1px solid #f59e0b; border-radius:8px; padding:7px;"><div style="font-size:16px; font-weight:900; color:#fbbf24;">${notDealt}</div><div style="font-size:10px; color:#cbd5e1;">لم يتعامل</div></div>
+                    </div>
+                    ${warnHtml}
+                    ${(abs + exc) > 0 ? `<button onclick="window.copySessionAbsentsList()" style="width:100%; margin-top:8px; background:#3b82f6; color:#fff; border:none; padding:8px; border-radius:7px; font-family:'Cairo'; font-weight:900; font-size:11px; cursor:pointer;"><i class="fa-solid fa-copy"></i> نسخ قائمة أسماء الغائبين (${abs + exc})</button>` : ''}
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'نعم، إغلاق الغرفة',
+                cancelButtonText: 'بقاء بالغرفة',
+                confirmButtonColor: '#10b981'
+            }).then((r) => {
+                if (r.isConfirmed) closeRoomModal();
+            });
+        };
+
+        // ================= محرك الاسكانر داخل الغرفة (يدوي + كاميرا + حصة تعويضية) =================
+        let roomQrScanner = null;
+        let roomScanLockMap = {};
+        let currentScannerTab = 'manual';
+
+        function playRoomBeep(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.type = type === 'error' ? 'sawtooth' : 'sine';
+                osc.frequency.value = type === 'ok' ? 1100 : (type === 'warn' ? 720 : 300);
+                gain.gain.value = 0.25;
+                osc.start();
+                setTimeout(() => { osc.stop(); ctx.close(); }, type === 'ok' ? 120 : 240);
+            } catch {}
+        }
+
+        function extractScanCode(decodedText) {
+            const raw = (decodedText || '').trim();
+            const urlMatch = raw.match(/[?&]code=([^&\s]+)/i);
+            if (urlMatch && urlMatch[1]) return urlMatch[1].trim();
+            if (window.allStudentsData.some(s => s.barcode === raw)) return raw;
+            const digitsOnly = raw.replace(/[^0-9]/g, '');
+            if (digitsOnly.length >= 4) return digitsOnly.slice(0, 4);
+            return raw;
+        }
+
+        async function stopRoomCameraIfActive() {
+            if (roomQrScanner) {
+                try {
+                    if (roomQrScanner.isScanning) await roomQrScanner.stop();
+                    await roomQrScanner.clear();
+                } catch {}
+                roomQrScanner = null;
+            }
+        }
+
+        async function startRoomCamera() {
+            const statusBox = document.getElementById('scannerLiveStatus');
+            const readerBox = document.getElementById('roomCamReaderBox');
+            if (!readerBox) return;
+
+            statusBox.innerHTML = `<span style="color:#94a3b8;">جاري تشغيل الكاميرا... ⏳</span>`;
+            await new Promise(r => setTimeout(r, 180));
+
+            if (typeof Html5Qrcode === 'undefined') {
+                statusBox.innerHTML = `<span style="color:#ef4444;">تعذر تحميل مكتبة الكاميرا، تحقق من الإنترنت.</span>`;
+                return;
+            }
+
+            await stopRoomCameraIfActive();
+            readerBox.innerHTML = '';
+
+            const opts = typeof Html5QrcodeSupportedFormats !== 'undefined'
+                ? { verbose: false, formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE, Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39, Html5QrcodeSupportedFormats.EAN_13] }
+                : { verbose: false };
+
+            roomQrScanner = new Html5Qrcode("roomCamReaderBox", opts);
+            const config = {
+                fps: 12,
+                qrbox: (vw, vh) => ({ width: Math.max(110, Math.min(240, Math.floor(vw * 0.8))), height: Math.max(100, Math.min(180, Math.floor(vh * 0.65))) })
+            };
+
+            let started = false;
+            try {
+                await roomQrScanner.start({ facingMode: "environment" }, config, (txt) => processRoomScannedCode(extractScanCode(txt)), () => {});
+                started = true;
+            } catch {
+                try {
+                    const cams = await Html5Qrcode.getCameras();
+                    if (cams && cams.length) {
+                        const back = cams.find(c => /back|rear|environment|خلف/i.test(c.label || '')) || cams[cams.length - 1];
+                        await roomQrScanner.start(back.id, config, (txt) => processRoomScannedCode(extractScanCode(txt)), () => {});
+                        started = true;
+                    }
+                } catch {}
+            }
+
+            statusBox.innerHTML = started
+                ? `<span style="color:#34d399;">الكاميرا جاهزة — وجّهها نحو الـ QR أو الباركود</span>`
+                : `<span style="color:#ef4444;">تعذر فتح الكاميرا! تأكد من إعطاء الإذن للمتصفح.</span>`;
+        }
+
+        window.switchScannerTab = async function(tab) {
+            currentScannerTab = tab;
+            document.getElementById('scTabManual').classList.toggle('active', tab === 'manual');
+            document.getElementById('scTabCamera').classList.toggle('active', tab === 'camera');
+            document.getElementById('scManualPane').style.display = tab === 'manual' ? 'block' : 'none';
+            document.getElementById('scCameraPane').style.display = tab === 'camera' ? 'block' : 'none';
+
+            if (tab === 'camera') {
+                await startRoomCamera();
+            } else {
+                await stopRoomCameraIfActive();
+                const inp = document.getElementById('scannerInput');
+                if (inp) { inp.value = ''; inp.focus(); }
+            }
+        };
+
+        window.recordCompensatoryAttendance = async function(code) {
+            const stu = window.allStudentsData.find(s => s.barcode === code);
+            const curGrp = window.allGroupsData.find(g => g.id === window.activeRoomId);
+            if (!stu || !curGrp) return;
+
+            const isoDate = getCurrentIsoDate();
+            const todayStr = getStandardDate();
+            const lecTitle = getCurrentLectureTitle();
+            const compNote = `حضر حصة تعويضية مع مجموعة (${curGrp.group_name})`;
+
+            let history = Array.isArray(stu.history) ? [...stu.history] : [];
+            const idx = history.findIndex(h => h.iso_date === isoDate || h.date === todayStr);
+            let newAbsCount = stu.absence_count || 0;
+            let prevNotified = idx !== -1 ? (history[idx].notified_status || '') : '';
+            let newNotified = prevNotified;
+
+            if (prevNotified !== 'present' && typeof window.sendSilentParentAlert === 'function') {
+                const sent = window.sendSilentParentAlert(stu, 'present', isoDate);
+                if (sent) newNotified = 'present';
+            }
+
+            if (idx !== -1 && window.isAbsenceAtt(history[idx].att)) {
+                newAbsCount = Math.max(0, newAbsCount - 1);
+            }
+
+            const rec = {
+                iso_date: isoDate, date: todayStr, att: 'present',
+                hw: idx !== -1 ? (history[idx].hw || 'none') : 'none',
+                note: compNote, method: 'scanner', late_mins: '', notified_status: newNotified,
+                ...(lecTitle ? { lecture_title: lecTitle } : {})
+            };
+            if (idx !== -1) history[idx] = { ...history[idx], ...rec }; else history.push(rec);
+
+            stu.history = history;
+            stu.absence_count = newAbsCount;
+            stu.last_attend_date = isoDate;
+            stu.last_absent_date = "";
+
+            await updateDoc(doc(db, "centers", currentCenterId, "students", code), {
+                history, absence_count: newAbsCount, last_attend_date: isoDate, last_absent_date: ""
+            });
+
+            playRoomBeep('ok');
+            document.getElementById('scannerLiveStatus').innerHTML = `<span style="color:#38bdf8;">✅ تم تحضير تعويضي: ${stu.student_name}</span>`;
+            document.getElementById('scannedLog').innerHTML = `<div style="background: rgba(14, 165, 233, 0.14); border-radius: 6px; padding: 6px; margin-bottom: 4px; color:#38bdf8; font-size:11px; font-weight:bold;">🔄 ${stu.student_name} (تعويضي من: ${stu.group_name || 'أخرى'})</div>` + document.getElementById('scannedLog').innerHTML;
+        };
+
+        async function processRoomScannedCode(code) {
+            if (!code) return;
+            const now = Date.now();
+            if (roomScanLockMap[code] && now - roomScanLockMap[code] < 2500) return;
+            roomScanLockMap[code] = now;
+
+            const statusBox = document.getElementById('scannerLiveStatus');
+            const logBox = document.getElementById('scannedLog');
+
+            let mem = window.currentSessionMemory[code];
+            if (mem) {
+                const stu = window.allStudentsData.find(s => s.barcode === code);
+                const paySt = stu ? window.getStudentCurrentPayStatus(stu) : 'unpaid';
+                const payTag = paySt === 'paid' ? '🟢 دفع' : (paySt === 'exempt' ? '🟡 معفى' : '🔴 لم يدفع');
+
+                if (mem.att === 'present' || mem.att === 'late') {
+                    playRoomBeep('warn');
+                    statusBox.innerHTML = `<span style="color:#fbbf24;">⚠️ ${stu?.student_name} — مسجل حضور مسبقاً (${payTag})</span>`;
+                    return;
+                }
+
+                window.updateStuState(code, 'att', 'present', 'scanner');
+                await window.saveStudentSessionToDB(code, 'present', mem.hw, mem.note, 'scanner');
+                playRoomBeep(paySt === 'unpaid' ? 'warn' : 'ok');
+                statusBox.innerHTML = `<span style="color:#34d399;">✅ ${stu?.student_name} — ${payTag}</span>`;
+                logBox.innerHTML = `<div style="background: rgba(16, 185, 129, 0.1); border-radius: 6px; padding: 6px; margin-bottom: 4px; color:#10b981; font-size:11px; font-weight:bold;">✅ ${stu?.student_name} (${payTag})</div>` + logBox.innerHTML;
+                return;
+            }
+
+            // فحص هل الطالب من مجموعة أخرى (حصة تعويضية)
+            const otherStu = window.allStudentsData.find(s => s.barcode === code);
+            if (otherStu) {
+                if (otherStu.is_suspended) {
+                    playRoomBeep('error');
+                    statusBox.innerHTML = `<span style="color:#ef4444;">❄️ حساب مجمد: ${otherStu.student_name}</span>`;
+                    return;
+                }
+                playRoomBeep('warn');
+                const paySt = window.getStudentCurrentPayStatus(otherStu);
+                const payTag = paySt === 'paid' ? '🟢 دفع' : (paySt === 'exempt' ? '🟡 معفى' : '🔴 لم يدفع');
+                statusBox.innerHTML = `
+                    <span style="color:#fbbf24;">🔄 ${otherStu.student_name} (مجموعة: ${otherStu.group_name || 'بدون'}) • ${payTag}</span>
+                    <button onclick="window.recordCompensatoryAttendance('${otherStu.barcode}')" style="background:#0ea5e9; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-family:'Cairo'; font-weight:900; font-size:11px; cursor:pointer;">
+                        <i class="fa-solid fa-check"></i> تحضير حصة تعويضية الآن
+                    </button>
+                `;
+            } else {
+                playRoomBeep('error');
+                statusBox.innerHTML = `<span style="color:#ef4444;">❌ كود (${code}) غير مسجل بالمنظومة!</span>`;
+            }
+        }
+
+        window.openScanner = function(defaultTab = 'manual') {
+            document.getElementById('scannerModal').classList.add('show');
+            document.getElementById('scannedLog').innerHTML = '';
+            document.getElementById('scannerLiveStatus').innerHTML = `<span style="color:#94a3b8;">بانتظار تمرير الكود أو الكارنيه...</span>`;
+            roomScanLockMap = {};
+
+            const inp = document.getElementById('scannerInput');
+            inp.value = '';
+            inp.oninput = async function() {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                if(this.value.length === 4) {
+                    const code = this.value;
+                    this.value = '';
+                    this.focus();
+                    await processRoomScannedCode(code);
+                }
+            };
+
+            window.switchScannerTab(defaultTab);
+        };
+
+        window.closeScanner = async function() {
+            await stopRoomCameraIfActive();
+            document.getElementById('scannerModal').classList.remove('show');
+            let un = 0;
+            for (let code in window.currentSessionMemory) {
+                if (window.currentSessionMemory[code].att === 'none') un++;
+            }
+            if (un > 0) {
+                Swal.fire({
+                    title: 'إنهاء الإسكانر',
+                    text: `${un} طالب لم يحضر بعد. هل نسجل المتبقي غياب أوتوماتيك؟`,
+                    icon: 'question', showCancelButton: true,
+                    confirmButtonText: `نعم، غياب (${un})`, cancelButtonText: 'لاحقاً',
+                    confirmButtonColor: '#ef4444'
+                }).then(async (r) => {
+                    if (r.isConfirmed) {
+                        const remCodes = Object.keys(window.currentSessionMemory).filter(c => window.currentSessionMemory[c].att === 'none');
+                        captureUndoSnapshot(remCodes, 'غياب بعد الإسكانر');
+                        for (let code of remCodes) {
+                            let mem = window.currentSessionMemory[code];
+                            window.updateStuState(code, 'att', 'absent', 'manual');
+                            await window.saveStudentSessionToDB(code, 'absent', mem.hw, mem.note, 'manual');
+                        }
+                        window.showUndoBanner('غياب بعد الإسكانر', remCodes.length);
+                        window.applyFilters();
+                    }
+                });
+            }
+        };
+
+        window.pickRandomStudent = function() {
+            let codes = Object.keys(window.currentSessionMemory); if(codes.length === 0) return;
+            document.querySelectorAll('.desk-card').forEach(c => c.classList.remove('highlight'));
+            let cnt = 0, int = setInterval(() => {
+                document.getElementById(`crSearchInput`).value = codes[Math.floor(Math.random() * codes.length)]; window.applyFilters(); cnt++;
+                if(cnt > 10) {
+                    clearInterval(int); document.getElementById(`crSearchInput`).value = ''; window.applyFilters();
+                    let final = codes[Math.floor(Math.random() * codes.length)];
+                    let targetIndex = window.currentFilteredRoomStudents.findIndex(s => s.barcode === final);
+                    if(targetIndex !== -1) {
+                        let targetPage = Math.floor(targetIndex / window.itemsPerPage) + 1;
+                        if(window.currentRoomPage !== targetPage) { window.renderRoomPage(targetPage); }
+                        setTimeout(() => { let c = document.getElementById(`desk_${final}`); if(c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('highlight'); } }, 100);
+                    }
+                    Swal.fire({title: '🎉 عجلة الحظ 🎉', text: window.allStudentsData.find(s => s.barcode === final).student_name, icon: 'info'});
+                }
+            }, 100);
+        };
+
+        window.editStudentRecords = function(code) {
+            let stu = window.allStudentsData.find(s => s.barcode === code);
+            if (!stu) return;
+            let mem = window.currentSessionMemory[code] || { att: 'none', hw: 'none' };
+            Swal.fire({
+                title: `تعديل يدوي: ${stu.student_name}`,
+                html: `<div style="text-align: right; padding: 5px; font-family:'Cairo';"><label style="font-size:12px; font-weight:bold;">الغياب التراكمي:</label><input type="number" id="swal-abs" class="swal2-input form-input" value="${stu.absence_count || 0}" style="margin-bottom:10px;"><label style="font-size:12px; font-weight:bold;">تعديل حضور اليوم:</label><select id="swal-att" class="swal2-select"><option value="none" ${mem.att==='none'?'selected':''}>لم يسجل</option><option value="present" ${mem.att==='present'?'selected':''}>حاضر</option><option value="absent" ${mem.att==='absent'?'selected':''}>غائب</option><option value="excused" ${mem.att==='excused'?'selected':''}>إذن (غياب بعذر)</option><option value="late" ${mem.att==='late'?'selected':''}>متأخر</option></select><label style="font-size:12px; font-weight:bold; display:block; margin-top:10px;">تعديل واجب اليوم:</label><select id="swal-hw" class="swal2-select"><option value="none" ${mem.hw==='none'?'selected':''}>لم يسجل</option><option value="done" ${mem.hw==='done'?'selected':''}>سلم الواجب</option><option value="not_done" ${mem.hw==='not_done'?'selected':''}>لم يسلم</option><option value="incomplete" ${mem.hw==='incomplete'?'selected':''}>ناقص</option></select></div>`,
+                showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({ abs: document.getElementById('swal-abs').value, att: document.getElementById('swal-att').value, hw: document.getElementById('swal-hw').value })
+            }).then(async (r) => {
+                if (r.isConfirmed) {
+                    try {
+                        const manualAbs = Math.max(0, parseInt(r.value.abs) || 0);
+                        const changedAtt = r.value.att !== mem.att;
+                        const changedHw = r.value.hw !== mem.hw;
+                        if (changedAtt) window.updateStuState(code, 'att', r.value.att, 'manual');
+                        if (changedHw) window.updateStuState(code, 'hw', r.value.hw, 'manual');
+                        if (changedAtt || changedHw) {
+                            const updatedMem = window.currentSessionMemory[code];
+                            await window.saveStudentSessionToDB(code, updatedMem.att, updatedMem.hw, updatedMem.note, 'manual');
+                        }
+                        await updateDoc(doc(db, "centers", currentCenterId, "students", code), { absence_count: manualAbs });
+                        Swal.fire({toast: true, position: 'top', icon: 'success', title: 'تم الحفظ ✅', timer: 1000, showConfirmButton: false});
+                    } catch {}
+                }
+            });
+        };
+
+        window.openComprehensiveReport = function() {
+            let stu = window.allStudentsData.filter(s => s.group_id === window.activeRoomId && !s.is_suspended);
+            Swal.fire({
+                title: 'التقرير الشامل',
+                html: `<div style="text-align:right; direction:rtl; padding:5px;"><input type="text" id="repSearch" class="swal2-input" placeholder="بحث بالاسم أو الكود..." style="width:100%;"><div id="repResultsContainer" style="display:flex; flex-direction:column; gap:6px; margin-top:10px; max-height:40vh; overflow-y:auto;"></div></div>`,
+                showConfirmButton: false, showCloseButton: true,
+                didOpen: () => {
+                    const inp = document.getElementById('repSearch'), cont = document.getElementById('repResultsContainer');
+                    const rend = () => {
+                        let q = inp.value.toLowerCase().trim();
+                        let filt = stu.filter(s => (s.student_name || '').toLowerCase().includes(q) || (s.barcode || '').toLowerCase().includes(q));
+                        let h = '';
+                        if(filt.length === 0) h = '<p style="text-align:center; color:gray; font-size:11px;">لا يوجد...</p>';
+                        else filt.forEach(s => h += `<div style="background:#0f141e; border:1px solid #334155; padding:8px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="viewStudentHistoryReport('${s.barcode}')"><div style="color:white; font-size:12px; font-weight:bold;">${s.student_name}</div><span style="background:var(--btn-gold); color:black; padding:2px 6px; border-radius:4px; font-size:9px; font-weight:bold;">${s.barcode}</span></div>`);
+                        cont.innerHTML = h;
+                    };
+                    inp.addEventListener('input', rend); rend();
+                }
+            });
+        };
+
+        window.viewStudentHistoryReport = function(code) {
+            let stu = window.allStudentsData.find(s => s.barcode === code); if (!stu) return;
+            let hist = stu.history || []; let attH = '', absH = '', hwH = '';
+            hist.forEach(rec => {
+                const lecTag = rec.lecture_title ? ` — ${rec.lecture_title}` : '';
+                if(rec.att === 'present' || rec.att === 'late') attH += `<div style="background:#0f141e; padding:6px; border-radius:6px; margin-bottom:4px; color:#10b981; font-size:11px; border-right:3px solid #10b981;">حاضر - ${rec.date}${lecTag} ${rec.late_mins ? '(تأخير ' + rec.late_mins + ' دقيقة)' : ''}</div>`;
+                if(window.isAbsenceAtt(rec.att)) absH += `<div style="background:#0f141e; padding:6px; border-radius:6px; margin-bottom:4px; color:#ef4444; font-size:11px; border-right:3px solid #ef4444;">${rec.att==='excused'?'غياب بعذر':'غائب'} - ${rec.date}${lecTag}</div>`;
+                if(rec.hw && rec.hw !== 'none') hwH += `<div style="background:#0f141e; padding:6px; border-radius:6px; margin-bottom:4px; color:#3b82f6; font-size:11px; border-right:3px solid #3b82f6;">${rec.hw==='done'?'سلم':(rec.hw==='incomplete'?'ناقص':'لم يسلم')} الواجب - ${rec.date}</div>`;
+            });
+            if(!attH) attH = '<p style="color:gray; font-size:10px;">لا يوجد سجل</p>';
+            if(!absH) absH = '<p style="color:gray; font-size:10px;">لا يوجد سجل</p>';
+            if(!hwH) hwH = '<p style="color:gray; font-size:10px;">لا يوجد سجل</p>';
+            Swal.fire({ html: `<div style="text-align:right; font-family:'Cairo'; max-height:60vh; overflow-y:auto;"><h3 style="font-weight:900; margin-bottom:8px;">${stu.student_name}</h3><h5 style="color:#ef4444;">الغياب</h5>${absH}<h5 style="color:#10b981; margin-top:10px;">الحضور</h5>${attH}<h5 style="color:#3b82f6; margin-top:10px;">الواجب</h5>${hwH}</div>`, showConfirmButton: true, confirmButtonText: 'إغلاق' });
+        };
+
+        window.showAbsenceDetails = function(code) {
+            let stu = window.allStudentsData.find(s => s.barcode === code); if (!stu) return;
+            let h = '';
+            (stu.history || []).filter(x => window.isAbsenceAtt(x.att)).forEach(rec => {
+                const lecTag = rec.lecture_title ? ` (${rec.lecture_title})` : '';
+                h += `<div style="color:#fca5a5; font-size:11px; text-align:center; padding:3px 0; border-bottom:1px dashed #334155;">${rec.att==='excused'?'غاب بعذر':'غاب'} يوم ${rec.date}${lecTag}</div>`;
+            });
+            Swal.fire({ title: `تنبيه غياب: ${stu.student_name}`, html: `<div style="font-family:'Cairo';"><p style="color:#f87171; font-weight:bold; font-size:14px; text-align:center; margin-bottom:8px;">إجمالي مرات الغياب: ${stu.absence_count || 0}</p>${h}<div style="display:flex; gap:6px; margin-top:10px;"><button onclick="printStudentRecord('${stu.barcode}')" style="flex:1; padding:8px; border:none; background:#f59e0b; color:#000; border-radius:6px; font-weight:bold; cursor:pointer;">طباعة التقرير</button></div></div>`, showConfirmButton:false, showCloseButton:true });
+        };
+
+        window.printStudentRecord = function(code) {
+            let stu = window.allStudentsData.find(s => s.barcode === code); if (!stu) return;
+            let p = document.getElementById('printSection');
+            const absRows = (stu.history || []).filter(x => window.isAbsenceAtt(x.att)).map((r, i) => `<tr><td>${i+1}</td><td>${r.date}</td><td>${r.lecture_title || '-'}</td><td>${r.att==='excused'?'غياب بعذر':'غياب'}</td></tr>`).join('') || '<tr><td colspan="4">لا يوجد غياب</td></tr>';
+            p.innerHTML = `<div class="ps-header"><h2>تقرير غياب الطالب</h2><p>${stu.student_name} — كود: ${stu.barcode} — المجموعة: ${stu.group_name || ''}</p></div><p style="text-align:center; font-weight:900; margin-bottom:8px;">إجمالي أيام الغياب: ${stu.absence_count || 0}</p><table class="ps-table"><thead><tr><th>م</th><th>التاريخ</th><th>المحاضرة</th><th>الحالة</th></tr></thead><tbody>${absRows}</tbody></table>`;
+            p.style.display = 'block';
+            setTimeout(() => { window.print(); setTimeout(() => { p.style.display = 'none'; p.innerHTML = ''; }, 800); }, 200);
+        };
+
+        // ================= فتح القاعة وطي الأدوات وقائمة الإدارة والإعلانات =================
+        window.openRoomById = function(groupId) {
+            const g = window.allGroupsData.find(x => x.id === groupId);
+            if (!g) return;
+            const drawer = document.getElementById('crExtraDrawer');
+            const btn = document.getElementById('btnToggleCrTools');
+            if (drawer) drawer.classList.remove('show');
+            if (btn) { btn.classList.remove('open'); btn.innerHTML = 'أدوات <i class="fa-solid fa-chevron-down"></i>'; }
+            window.openRoom(g.id, g.group_name, g.monthly_price || 0);
+        };
+
+        window.toggleCrExtraTools = function() {
+            const drawer = document.getElementById('crExtraDrawer');
+            const btn = document.getElementById('btnToggleCrTools');
+            if (!drawer || !btn) return;
+            const isOpen = drawer.classList.toggle('show');
+            btn.classList.toggle('open', isOpen);
+            btn.innerHTML = isOpen
+                ? 'إخفاء <i class="fa-solid fa-chevron-up"></i>'
+                : 'أدوات <i class="fa-solid fa-chevron-down"></i>';
+        };
+
+        window.openGroupManageMenu = function(groupId) {
+            const g = window.allGroupsData.find(x => x.id === groupId);
+            if (!g) return;
+
+            window._runGroupManageAction = function(action) {
+                Swal.close();
+                setTimeout(() => {
+                    if (action === 'add_student') window.openQuickAddStudentToGroup(g.id);
+                    else if (action === 'print_sheet') window.printGroupSheetA4(g.id);
+                    else if (action === 'report') window.groupReport(g.id, g.group_name);
+                    else if (action === 'edit') window.openFormModal(g.id);
+                    else if (action === 'history') window.openClearHistoryModal(g.id, g.group_name);
+                    else if (action === 'import') window.triggerImport(g.id, g.group_name);
+                    else if (action === 'export') window.exportGroupExcel(g.id, g.group_name);
+                    else if (action === 'empty') window.emptyGroup(g.id, g.group_name);
+                    else if (action === 'delete') window.deleteGroup(g.id, g.group_name);
+                }, 150);
+            };
+
+            Swal.fire({
+                title: `⚙️ إدارة: ${g.group_name}`,
+                html: `
+                    <div class="manage-menu-list">
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('add_student')" style="border-color:rgba(16,185,129,0.45);">
+                            <span class="mm-left"><i class="fa-solid fa-user-plus" style="color:#34d399;"></i> إضافة طالب جديد للمجموعة</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#34d399;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('print_sheet')" style="border-color:rgba(59,130,246,0.45);">
+                            <span class="mm-left"><i class="fa-solid fa-print" style="color:#60a5fa;"></i> طباعة كشف تحضير ورقي (A4 أبيض وأسود)</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#60a5fa;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('report')">
+                            <span class="mm-left"><i class="fa-solid fa-chart-pie" style="color:#34d399;"></i> تقرير الغياب والالتزام</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#64748b;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('edit')">
+                            <span class="mm-left"><i class="fa-solid fa-pen" style="color:#60a5fa;"></i> تعديل الاسم والأسعار والمواعيد</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#64748b;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('history')">
+                            <span class="mm-left"><i class="fa-solid fa-clock-rotate-left" style="color:#c084fc;"></i> إدارة السجلات (مسح يوم / تصفير)</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#64748b;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('import')">
+                            <span class="mm-left"><i class="fa-solid fa-file-import" style="color:#fbbf24;"></i> استيراد طلاب (CSV)</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#64748b;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('export')">
+                            <span class="mm-left"><i class="fa-solid fa-file-excel" style="color:#10b981;"></i> تصدير طلاب المجموعة (Excel)</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#64748b;"></i>
+                        </button>
+                        <button class="manage-menu-btn" onclick="window._runGroupManageAction('empty')" style="border-color:rgba(245,158,11,0.45); color:#fde68a;">
+                            <span class="mm-left"><i class="fa-solid fa-user-slash" style="color:#fbbf24;"></i> تفريغ المجموعة من الطلاب</span>
+                            <i class="fa-solid fa-chevron-left" style="color:#fbbf24;"></i>
+                        </button>
+                        <button class="manage-menu-btn mm-danger" onclick="window._runGroupManageAction('delete')">
+                            <span class="mm-left"><i class="fa-solid fa-trash"></i> حذف المجموعة نهائياً</span>
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </button>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'إغلاق'
+            });
+        };
+
+        window.openGroupAnnouncementModal = async function(groupId) {
+            const g = window.allGroupsData.find(x => x.id === groupId);
+            if (!g) return;
+
+            const esc = (v) => String(v || '').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const curAnn = esc(g.announcement || '');
+            const curExam = esc(g.next_exam || '');
+            const curHw = esc(g.next_hw || '');
+
+            const { value: formVals, isDenied } = await Swal.fire({
+                title: `📢 إعلان مجموعة: ${g.group_name}`,
+                html: `
+                    <div style="text-align:right; display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+                        <div style="font-size:10px; color:#38bdf8; background:rgba(14,165,233,0.1); padding:6px 8px; border-radius:6px; border:1px dashed rgba(14,165,233,0.4);">
+                            يظهر هذا الإعلان فوراً أعلى تقرير ولي الأمر لكل طلاب هذه المجموعة.
+                        </div>
+                        <div>
+                            <label style="font-size:11px; color:#cbd5e1; font-weight:800;">تنبيه أو إعلان عام:</label>
+                            <textarea id="ann-main" class="form-input" rows="2" placeholder="مثلاً: تغيير ميعاد حصة الخميس إلى 5 م...">${curAnn}</textarea>
+                        </div>
+                        <div>
+                            <label style="font-size:11px; color:#fbbf24; font-weight:800;"><i class="fa-solid fa-file-pen"></i> الامتحان القادم:</label>
+                            <input type="text" id="ann-exam" class="form-input" value="${curExam}" placeholder="مثلاً: امتحان شامل على الوحدة الأولى يوم الأحد">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; color:#34d399; font-weight:800;"><i class="fa-solid fa-book-open"></i> الواجب المطلوب:</label>
+                            <input type="text" id="ann-hw" class="form-input" value="${curHw}" placeholder="مثلاً: حل تدريبات المذكرة من ص 12 إلى ص 15">
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                showDenyButton: Boolean(curAnn || curExam || curHw),
+                confirmButtonText: '<i class="fa-solid fa-paper-plane"></i> نشر لأولياء الأمور',
+                denyButtonText: '<i class="fa-solid fa-eraser"></i> مسح الإعلان',
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#10b981',
+                denyButtonColor: '#ef4444',
+                preConfirm: () => ({
+                    announcement: document.getElementById('ann-main').value.trim(),
+                    next_exam: document.getElementById('ann-exam').value.trim(),
+                    next_hw: document.getElementById('ann-hw').value.trim()
+                })
+            });
+
+            try {
+                if (isDenied) {
+                    await updateDoc(doc(db, "centers", currentCenterId, "groups", groupId), {
+                        announcement: '', next_exam: '', next_hw: '', announcement_updated_at: new Date().toISOString()
+                    });
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم مسح الإعلان بنجاح', timer: 1600, showConfirmButton: false });
+                } else if (formVals) {
+                    await updateDoc(doc(db, "centers", currentCenterId, "groups", groupId), {
+                        announcement: formVals.announcement, next_exam: formVals.next_exam, next_hw: formVals.next_hw, announcement_updated_at: new Date().toISOString()
+                    });
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم نشر الإعلان لأولياء الأمور ✅', timer: 1800, showConfirmButton: false });
+                }
+            } catch (err) {
+                Swal.fire('خطأ', 'تعذر حفظ الإعلان، تأكد من الاتصال بالإنترنت.', 'error');
+            }
+        };
+    </script>
+</body>
+</html>
