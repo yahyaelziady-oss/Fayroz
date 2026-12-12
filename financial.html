@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>المالية - منظومة الإدارة السحابية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-dark@4/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="permissions.js"></script>
+
+    <script>
+        const currentCenterId = sessionStorage.getItem("activeCenterId");
+        if (!currentCenterId) { window.location.href = "index.html"; }
+    </script>
+
+    <style>
+        :root {
+            --bg-dark: #0f141e; --bg-nav: #1e2532; --text-main: #ffffff; --text-muted: #94a3b8;
+            --btn-blue: #3b82f6; --btn-purple: #8b5cf6; --btn-orange: #f59e0b;
+            --btn-green: #10b981; --btn-red: #ef4444; --btn-teal: #14b8a6; --btn-gold: #fbbf24;
+            --btn-cyan: #0ea5e9;
+            --border: #334155; --card-bg: #1e293b;
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark); color: var(--text-main); max-width: 500px; margin: 0 auto;
+            min-height: 100vh; position: relative; padding-bottom: 85px; box-shadow: 0 0 25px rgba(0,0,0,0.6); overflow-x: hidden;
+        }
+
+        /* SweetAlert موحد */
+        div:where(.swal2-container) { z-index: 99999 !important; }
+        div:where(.swal2-container) div:where(.swal2-popup) { background-color: var(--card-bg) !important; border-radius: 14px !important; box-shadow: 0 10px 40px rgba(0,0,0,0.6) !important; border: 1px solid var(--border) !important; width: 95% !important; max-width: 440px !important; padding: 14px 12px !important; }
+        div:where(.swal2-container) h2:where(.swal2-title) { color: #fff !important; font-weight: 900 !important; font-size: 15.5px !important; margin-bottom: 8px; }
+        div:where(.swal2-container) div:where(.swal2-html-container) { color: #cbd5e1 !important; font-weight: 700 !important; font-size: 12px !important; line-height: 1.5; margin: 0 !important; text-align: right; }
+        .swal2-input, .swal2-select { background: var(--bg-dark) !important; color: #fff !important; border: 1px solid var(--border) !important; padding: 8px !important; font-size: 12.5px !important; border-radius: 8px !important; margin: 6px auto !important; width: 100% !important; font-family: 'Cairo', sans-serif !important; }
+        .swal2-input:focus { border-color: var(--btn-blue) !important; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important; }
+        .swal-form-group { margin-bottom: 8px; text-align: right; }
+        .swal-form-group label { display: block; font-size: 11px; color: #cbd5e1; font-weight: 800; margin-bottom: 3px; }
+
+        /* الهيدر */
+        .top-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); gap: 6px; }
+        .header-right { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+        .menu-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--btn-green); min-width: 32px; height: 32px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+        .profile-wrapper { display: flex; align-items: center; gap: 8px; overflow: hidden; min-width: 0; }
+        .profile-pic { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--btn-green); flex-shrink: 0; }
+        .net-status { position: absolute; bottom: 0; right: 0; width: 11px; height: 11px; border-radius: 50%; background-color: var(--btn-green); border: 2px solid var(--bg-nav); z-index: 10; }
+        .profile-info { display: flex; flex-direction: column; justify-content: center; text-align: right; overflow: hidden; }
+        .profile-info h1 { font-size: 12.5px; font-weight: 900; color: #ffffff; margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .profile-info p { font-size: 9.5px; color: var(--text-muted); font-weight: 600; margin: 0; display: flex; align-items: center; gap: 4px; }
+        .header-left { display: flex; align-items: center; flex-shrink: 0; }
+
+        .month-selector { background: var(--card-bg); border: 1px solid var(--border); color: var(--btn-gold); padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 900; outline: none; cursor: pointer; font-family: 'Cairo'; }
+        .month-selector:focus { border-color: var(--btn-blue); }
+
+        /* صف الإجراءات الفورية العلوية (تحصيل سريع + خزنة اليوم + مصروف) */
+        .quick-top-bar { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; padding: 10px 14px 0 14px; }
+        .qtb-btn {
+            padding: 9px 6px; border-radius: 10px; border: none; color: #fff; font-size: 11px; font-weight: 900;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 5px; transition: 0.2s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+        }
+        .qtb-btn:active { transform: scale(0.95); }
+        .qtb-pay { background: linear-gradient(135deg, #10b981, #059669); }
+        .qtb-daily { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+        .qtb-exp { background: linear-gradient(135deg, #d97706, #b45309); }
+
+        /* لوحة الأرباح الرئيسية */
+        .financial-board { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; margin: 12px 14px; padding: 16px 13px; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.22); }
+
+        .main-balance-title { text-align: center; color: var(--text-muted); font-size: 11.5px; font-weight: 800; margin-bottom: 4px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+        .main-balance { text-align: center; color: var(--btn-green); font-size: 36px; font-weight: 900; margin-bottom: 6px; text-shadow: 0 0 20px rgba(16, 185, 129, 0.2); line-height: 1.1; }
+        .main-balance span { font-size: 18px; }
+
+        .mom-compare-wrap { display: flex; justify-content: center; margin-bottom: 12px; }
+        .mom-badge { font-size: 10px; font-weight: 900; padding: 3px 10px; border-radius: 14px; display: inline-flex; align-items: center; gap: 4px; }
+        .mom-up { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .mom-down { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .mom-flat { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+        .progress-container { margin-bottom: 14px; }
+        .progress-header { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--text-muted); margin-bottom: 5px; }
+        .progress-track { width: 100%; height: 7px; background: rgba(0,0,0,0.35); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #34d399, #10b981); border-radius: 10px; width: 0%; transition: width 0.8s ease-in-out; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .stat-box { padding: 10px 8px; border-radius: 11px; text-align: center; border: 1px solid; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; cursor: pointer; transition: 0.2s; }
+        .stat-box:active { transform: scale(0.96); }
+        .stat-box h4 { font-size: 10.5px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 4px; }
+        .stat-box p { font-size: 15px; font-weight: 900; margin: 0; }
+        .stat-box small { font-size: 9px; opacity: 0.85; font-weight: 700; }
+
+        .box-revenue { background: rgba(16, 185, 129, 0.06); border-color: rgba(16, 185, 129, 0.25); color: #34d399; }
+        .box-expense { background: rgba(239, 68, 68, 0.06); border-color: rgba(239, 68, 68, 0.25); color: #f87171; }
+        .box-target { background: rgba(139, 92, 246, 0.06); border-color: rgba(139, 92, 246, 0.25); color: #c084fc; }
+        .box-debts { background: rgba(245, 158, 11, 0.07); border-color: rgba(245, 158, 11, 0.3); color: #fbbf24; }
+        .box-arpu { background: rgba(20, 184, 166, 0.06); border-color: rgba(20, 184, 166, 0.25); color: #5eead4; }
+        .box-zakat { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+
+        /* تنبيه المتأخرين والجزئي */
+        .late-alert-box { border: 1px dashed var(--btn-red); background: rgba(239, 68, 68, 0.06); border-radius: 12px; margin: 0 14px 10px 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .late-info { display: flex; align-items: center; gap: 7px; color: #fca5a5; font-size: 11px; font-weight: 800; flex-wrap: wrap; }
+        .late-badge { background: var(--btn-red); color: white; padding: 2px 8px; border-radius: 12px; font-weight: 900; font-size: 11px; }
+        .btn-followup { background: var(--btn-red); color: white; border: none; padding: 7px 11px; border-radius: 8px; font-size: 10.5px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 3px 10px rgba(239,68,68,0.3); flex-shrink: 0; }
+
+        /* شريط التقارير والأدوات المنظم (مضغوط وقابل للطي) */
+        .tools-strip-wrap { margin: 0 14px 12px 14px; }
+        .tools-primary-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+        .ts-btn {
+            padding: 8px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-bg);
+            color: #e2e8f0; font-size: 10px; font-weight: 900; cursor: pointer; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 3px; transition: 0.2s;
+        }
+        .ts-btn:active { transform: scale(0.95); }
+        .ts-btn i { font-size: 13px; }
+        .ts-btn.ts-blue { border-color: rgba(59,130,246,0.45); color: #93c5fd; }
+        .ts-btn.ts-cyan { border-color: rgba(14,165,233,0.45); color: #38bdf8; }
+        .ts-btn.ts-purple { border-color: rgba(139,92,246,0.45); color: #c4b5fd; }
+
+        .btn-more-fin-tools {
+            width: 100%; background: rgba(148, 163, 184, 0.08); border: 1px dashed var(--border); color: #cbd5e1;
+            padding: 6px; border-radius: 8px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+        .more-fin-drawer { display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+        .more-fin-drawer.show { display: grid; }
+        .mfd-btn {
+            padding: 8px 6px; border-radius: 8px; border: none; color: #fff; font-size: 10.5px; font-weight: 900;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+
+        /* سجل دفع الطلاب */
+        .section-card { background: var(--card-bg); border-radius: 12px; padding: 11px; border: 1px solid var(--border); margin: 0 14px 14px 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .section-title { font-size: 13px; font-weight: 800; margin-bottom: 9px; border-bottom: 1px dashed var(--border); padding-bottom: 7px; display: flex; justify-content: space-between; align-items: center; color: #fff; }
+        .badge { background: var(--btn-blue); color: white; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: bold; }
+        .form-input { width: 100%; padding: 7px 9px; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; color: white; font-size: 11px; font-weight: 700; outline: none; transition: 0.2s; font-family: 'Cairo'; }
+        .form-input:focus { border-color: var(--btn-blue); }
+
+        .fin-tabs-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 9px; background: var(--bg-dark); padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+        .fin-tab-btn { padding: 5px 2px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); font-size: 9.5px; font-weight: 800; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+        .fin-tab-btn .tab-cnt { font-size: 10.5px; font-weight: 900; }
+        .fin-tab-btn.active-all { background: var(--btn-blue); color: #fff; }
+        .fin-tab-btn.active-paid { background: var(--btn-green); color: #fff; }
+        .fin-tab-btn.active-partial { background: #ea580c; color: #fff; }
+        .fin-tab-btn.active-unpaid { background: var(--btn-red); color: #fff; }
+        .fin-tab-btn.active-exempt { background: var(--btn-orange); color: #000; }
+
+        .tab-summary-bar { background: rgba(59, 130, 246, 0.08); border: 1px dashed rgba(59, 130, 246, 0.35); border-radius: 8px; padding: 6px 9px; margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 800; color: #e2e8f0; flex-wrap: wrap; gap: 4px; }
+
+        .pay-student-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border); padding: 9px; border-radius: 9px; display: flex; flex-direction: column; gap: 7px; transition: 0.2s; }
+        .pay-student-card.card-partial { border-right: 3px solid #f97316; background: rgba(234, 88, 12, 0.06); }
+        .pay-student-card.card-paid { border-right: 3px solid var(--btn-green); }
+        .pay-student-card.card-unpaid { border-right: 3px solid var(--btn-red); }
+        .pay-student-card.card-exempt { border-right: 3px solid var(--btn-gold); }
+
+        .pay-info { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .pay-info strong { font-size: 12px; color: #fff; font-weight: 900; }
+        .pay-info span { font-size: 10px; color: var(--text-muted); background: var(--bg-dark); padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        .pay-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10px; color: #cbd5e1; background: rgba(15, 20, 30, 0.7); padding: 5px 8px; border-radius: 6px; flex-wrap: wrap; }
+        .pay-extra-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+        .btn-mini-ledger { background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(139, 92, 246, 0.4); color: #c4b5fd; padding: 3px 7px; border-radius: 5px; font-size: 9.5px; font-weight: 800; cursor: pointer; }
+        .btn-mini-receipt { background: rgba(37, 211, 102, 0.16); border: 1px solid rgba(37, 211, 102, 0.4); color: #4ade80; padding: 3px 7px; border-radius: 5px; font-size: 9.5px; font-weight: 800; cursor: pointer; }
+        .btn-mini-complete { background: rgba(249, 115, 22, 0.22); border: 1px solid #f97316; color: #fed7aa; padding: 3px 8px; border-radius: 5px; font-size: 9.5px; font-weight: 900; cursor: pointer; }
+
+        .pay-actions { display: flex; gap: 4px; }
+        .pay-btn { flex: 1; padding: 6px 3px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 6px; font-size: 10px; font-weight: 900; cursor: pointer; transition: 0.2s; }
+        .pay-btn.active-paid { background: var(--btn-green); color: white; border-color: var(--btn-green); }
+        .pay-btn.active-partial { background: #ea580c; color: white; border-color: #ea580c; }
+        .pay-btn.active-unpaid { background: var(--btn-red); color: white; border-color: var(--btn-red); }
+        .pay-btn.active-exempt { background: var(--btn-orange); color: black; border-color: var(--btn-orange); }
+
+        .pagination-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+        .page-btn { background: var(--btn-blue); color: white; border: none; padding: 5px 14px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .page-btn:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
+        .page-info { font-size: 11px; color: var(--text-muted); font-weight: bold; direction: ltr; }
+
+        /* نافذة التحصيل السريع بالكود والكاميرا */
+        .fast-pay-overlay { position: fixed; inset: 0; background: rgba(10, 15, 26, 0.96); z-index: 25000; display: none; justify-content: center; align-items: center; padding: 14px; backdrop-filter: blur(5px); }
+        .fast-pay-overlay.show { display: flex; }
+        .fast-pay-box { background: var(--card-bg); border: 2px solid var(--btn-green); border-radius: 16px; padding: 14px; width: 100%; max-width: 390px; max-height: 92vh; overflow-y: auto; text-align: center; }
+        .fp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 10px 0; }
+        .fp-tab { background: var(--bg-dark); border: 1px solid var(--border); color: #94a3b8; padding: 7px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; }
+        .fp-tab.active { background: var(--btn-green); color: #fff; border-color: var(--btn-green); }
+        .fp-code-input { width: 100%; padding: 12px; font-size: 24px; letter-spacing: 8px; text-align: center; background: var(--bg-dark); border: 2px dashed var(--btn-green); border-radius: 10px; color: var(--btn-gold); font-weight: 900; font-family: monospace; outline: none; margin-bottom: 10px; }
+        #finCamReaderBox { width: 100%; min-height: 210px; border-radius: 10px; overflow: hidden; background: #000; border: 2px solid #3b82f6; margin-bottom: 10px; }
+        .fp-status { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 11px; font-weight: 800; color: #cbd5e1; margin-bottom: 10px; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px;
+            background-color: var(--bg-nav); display: flex; justify-content: space-around; align-items: center;
+            height: 65px; border-top: 1px solid rgba(255,255,255,0.05); z-index: 9999; box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); cursor: pointer; text-decoration: none; transition: 0.2s; flex: 1; }
+        .nav-item i { font-size: 18px; } .nav-item span { font-size: 10px; font-weight: 700; }
+        .nav-item.active { color: var(--btn-green); }
+
+        #printSection { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: #fff !important; color: #000 !important; max-width: none !important; padding: 0 !important; box-shadow: none !important; }
+            body * { visibility: hidden; }
+            #printSection, #printSection * { visibility: visible; }
+            #printSection { position: absolute; left: 0; top: 0; width: 100%; display: block !important; background: #fff !important; padding: 10px; color: #000 !important; direction: rtl; font-family: 'Cairo', 'Times New Roman', serif; }
+            .swal2-container { display: none !important; }
+
+            #printSection table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px; }
+            #printSection th, #printSection td { border: 1px solid #000 !important; padding: 5px 6px; text-align: center; color: #000 !important; background: #fff !important; }
+            #printSection th { font-weight: 900; border-bottom: 2px solid #000 !important; }
+            #printSection td.p-name { text-align: right; font-weight: 700; }
+            #printSection h2, #printSection h3 { color: #000 !important; }
+            .print-stats-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; border: 2px solid #000; padding: 8px; margin-bottom: 14px; font-size: 11px; font-weight: 900; text-align: center; }
+            .print-header { text-align: center; margin-bottom: 14px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- الكاش الفوري وتهيئة الشهور -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const currentCenterId = sessionStorage.getItem("activeCenterId");
+            if (!currentCenterId) return;
+
+            const cachedAuth = localStorage.getItem('classy_auth_' + currentCenterId);
+            if(cachedAuth) {
+                try {
+                    const data = JSON.parse(cachedAuth);
+                    const tName = data.teacher_name || data.center_name || data.name || "كيميائي / يحيى علي الزيادي";
+                    const tPhone = data.teacher_phone || data.phone || data.support_phone || "01004999884";
+                    document.getElementById("teacherName").innerText = tName;
+                    document.getElementById("teacherPhone").innerHTML = `<i class="fa-solid fa-phone"></i> ${tPhone}`;
+                    if(data.teacher_photo) document.getElementById("teacherPhoto").src = data.teacher_photo;
+                    window.centerPhoneForWhatsApp = tPhone;
+                } catch {}
+            }
+
+            const date = new Date();
+            const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+            const monthSelector = document.getElementById("monthSelector");
+            if(monthSelector) {
+                monthSelector.innerHTML = '';
+                for(let i = 0; i <= 11; i++) {
+                    let d = new Date(date.getFullYear(), date.getMonth() - i, 1);
+                    let mStr = `${d.getFullYear()}-${d.getMonth() + 1}`;
+                    let dStr = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+                    monthSelector.innerHTML += `<option value="${mStr}">${dStr}</option>`;
+                }
+                const savedMonth = sessionStorage.getItem('finSelectedMonth');
+                if(savedMonth && Array.from(monthSelector.options).some(o => o.value === savedMonth)) {
+                    monthSelector.value = savedMonth;
+                } else {
+                    sessionStorage.setItem('finSelectedMonth', monthSelector.value);
+                }
+            }
+
+            // قراءة الكاش الفوري للطلاب والمجموعات والمصروفات منعاً لظهور أصفار عند الفتح
+            try {
+                const cachedGroups = localStorage.getItem('classy_groups_' + currentCenterId);
+                if (cachedGroups) {
+                    window.allGroupsData = JSON.parse(cachedGroups);
+                    const gf = document.getElementById("payGroupFilter");
+                    if (gf) {
+                        gf.innerHTML = '<option value="">كل المجموعات</option>';
+                        window.allGroupsData.forEach(g => { gf.innerHTML += `<option value="${g.id}">${g.group_name || g.name}</option>`; });
+                    }
+                }
+                const cachedStudents = localStorage.getItem('classy_students_' + currentCenterId);
+                if (cachedStudents) window.allStudentsData = JSON.parse(cachedStudents);
+                const cachedExps = localStorage.getItem('classy_expenses_' + currentCenterId);
+                if (cachedExps) window.monthlyExpenses = JSON.parse(cachedExps);
+
+                setTimeout(() => {
+                    if (typeof window.calculateFinancials === 'function') window.calculateFinancials();
+                    if (typeof window.renderPaymentList === 'function') window.renderPaymentList();
+                }, 20);
+            } catch {}
+        });
+    </script>
+
+    <header class="top-header">
+        <div class="header-right">
+            <button class="menu-btn" onclick="window.location.href='dashboard.html'"><i class="fa-solid fa-arrow-right"></i></button>
+            <div class="profile-wrapper">
+                <div style="position:relative; flex-shrink:0;">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Profile" class="profile-pic" id="teacherPhoto">
+                    <div class="net-status" id="networkStatus"></div>
+                </div>
+                <div class="profile-info">
+                    <h1 id="teacherName">جاري التحميل...</h1>
+                    <p id="teacherPhone"><i class="fa-solid fa-phone"></i> ...</p>
+                </div>
+            </div>
+        </div>
+        <div class="header-left">
+            <select id="monthSelector" class="month-selector" onchange="changeFinancialMonth()"></select>
+        </div>
+    </header>
+
+    <!-- شريط الإجراءات الفورية -->
+    <div class="quick-top-bar">
+        <button class="qtb-btn qtb-pay" onclick="window.openFastPayScanner('manual')">
+            <i class="fa-solid fa-qrcode"></i> تحصيل سريع
+        </button>
+        <button class="qtb-btn qtb-daily" onclick="window.openDailyClosingModal()">
+            <i class="fa-solid fa-cash-register"></i> خزنة اليوم
+        </button>
+        <button class="qtb-btn qtb-exp" onclick="addExpense()">
+            <i class="fa-solid fa-minus-circle"></i> مصروف جديد
+        </button>
+    </div>
+
+    <!-- لوحة الأرباح والإحصائيات -->
+    <div class="financial-board" id="captureFinancialBoard">
+        <div class="main-balance-title"><i class="fa-solid fa-wallet"></i> صافي الأرباح الحالية (الشهر المحدد)</div>
+        <div class="main-balance" id="netProfitDisplay">0 <span>ج.م</span></div>
+
+        <!-- مقارنة تلقائية بالشهر السابق -->
+        <div class="mom-compare-wrap">
+            <span class="mom-badge mom-flat" id="momCompareBadge">جاري المقارنة بالشهر السابق...</span>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-header">
+                <span id="targetPercentDisplay">0%</span>
+                <span><i class="fa-solid fa-bullseye" style="color:var(--btn-red);"></i> نسبة تحصيل مستهدف الشهر</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="targetProgressBar"></div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box box-revenue" onclick="viewRevenuesDetails()" title="اضغط لعرض المسددين">
+                <h4><i class="fa-solid fa-arrow-trend-up"></i> الإيرادات</h4>
+                <p id="totalRevenueDisplay">0 ج</p>
+                <small id="revenueSubLabel">0 مسدد</small>
+            </div>
+            <div class="stat-box box-expense" onclick="viewExpensesDetails()" title="اضغط لعرض وتعديل المصروفات">
+                <h4><i class="fa-solid fa-arrow-trend-down"></i> المصروفات</h4>
+                <p id="totalExpensesDisplay">0 ج</p>
+                <small id="expenseSubLabel">0 بند</small>
+            </div>
+            <div class="stat-box box-target" onclick="viewTargetDetails()" title="اضغط لعرض المستهدف">
+                <h4><i class="fa-solid fa-users"></i> المستهدف / المتبقي</h4>
+                <p id="monthlyTargetDisplay">0 ج</p>
+                <small id="monthlyRemLabel" style="color:#fca5a5;">متبقي: 0 ج</small>
+            </div>
+            <div class="stat-box box-debts" onclick="window.openWalletDebtsModal()" title="اضغط لعرض مديونيات المذكرات">
+                <h4><i class="fa-solid fa-book"></i> مديونيات المذكرات</h4>
+                <p id="walletDebtsDisplay">0 ج</p>
+                <small id="walletDebtsCountLabel">0 طالب</small>
+            </div>
+            <div class="stat-box box-arpu" onclick="viewArpuDetails()">
+                <h4><i class="fa-solid fa-chart-pie"></i> متوسط الطالب</h4>
+                <p id="arpuDisplay">0 ج</p>
+            </div>
+            <div class="stat-box box-zakat" onclick="window.viewZakatDetails()">
+                <h4><i class="fa-solid fa-hand-holding-dollar"></i> الصدقات (2.5%)</h4>
+                <p id="zakatDisplay">0 ج</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- تنبيه المتأخرين والدفع الجزئي -->
+    <div class="late-alert-box">
+        <div class="late-info">
+            <i class="fa-solid fa-triangle-exclamation" style="font-size:15px;"></i>
+            <span>متأخرين / عليهم باقي:</span>
+            <span class="late-badge" id="lateStudentsCount">0 طلاب</span>
+        </div>
+        <button class="btn-followup" onclick="openLateStudentsFollowup()">
+            <i class="fa-solid fa-eye"></i> المتابعة
+        </button>
+    </div>
+
+    <!-- شريط التقارير والأدوات المنظم -->
+    <div class="tools-strip-wrap">
+        <div class="tools-primary-row">
+            <button class="ts-btn ts-blue" onclick="printFinancialStatement()">
+                <i class="fa-solid fa-print"></i> كشف الحساب
+            </button>
+            <button class="ts-btn ts-cyan" onclick="openGroupsCollectionReport()">
+                <i class="fa-solid fa-layer-group"></i> تحصيل المجموعات
+            </button>
+            <button class="ts-btn ts-purple" onclick="window.openSixMonthChartModal()">
+                <i class="fa-solid fa-chart-column"></i> رسم 6 شهور
+            </button>
+        </div>
+        <button class="btn-more-fin-tools" id="btnMoreFinTools" onclick="window.toggleMoreFinTools()">
+            <i class="fa-solid fa-toolbox"></i> أدوات إضافية (Excel • الأشباح • الحافز • تصفير) <i class="fa-solid fa-chevron-down" id="moreFinCaret"></i>
+        </button>
+        <div class="more-fin-drawer" id="moreFinDrawer">
+            <button class="mfd-btn" style="background:linear-gradient(135deg,#10b981,#059669);" onclick="exportFinancialExcel()"><i class="fa-solid fa-file-excel"></i> تصدير Excel</button>
+            <button class="mfd-btn" style="background:linear-gradient(135deg,#6b21a8,#4c1d95);" onclick="openGhostRadar()"><i class="fa-solid fa-ghost"></i> رادار الأشباح</button>
+            <button class="mfd-btn" style="background:linear-gradient(135deg,#be185d,#9d174d);" onclick="withdrawIdealStudent()"><i class="fa-solid fa-trophy"></i> حافز الطالب</button>
+            <button class="mfd-btn" style="background:linear-gradient(135deg,#ef4444,#b91c1c);" onclick="resetMonthlyFinancials()"><i class="fa-solid fa-rotate-left"></i> تصفير الشهر</button>
+        </div>
+    </div>
+
+    <!-- سجل دفع الطلاب -->
+    <div class="section-card">
+        <div class="section-title">
+            <span><i class="fa-solid fa-search-dollar"></i> سجل دفع الطلاب</span>
+            <span class="badge" id="payListCount">0</span>
+        </div>
+
+        <div class="fin-tabs-row">
+            <button class="fin-tab-btn active-all" id="tab-all" onclick="setPayTab('all')">
+                <span>الكل</span><span class="tab-cnt" id="cnt-tab-all">0</span>
+            </button>
+            <button class="fin-tab-btn" id="tab-paid" onclick="setPayTab('paid')">
+                <span>خالص ✅</span><span class="tab-cnt" id="cnt-tab-paid">0</span>
+            </button>
+            <button class="fin-tab-btn" id="tab-partial" onclick="setPayTab('partial')">
+                <span>جزئي 🟠</span><span class="tab-cnt" id="cnt-tab-partial">0</span>
+            </button>
+            <button class="fin-tab-btn" id="tab-unpaid" onclick="setPayTab('unpaid')">
+                <span>متأخر ❌</span><span class="tab-cnt" id="cnt-tab-unpaid">0</span>
+            </button>
+            <button class="fin-tab-btn" id="tab-exempt" onclick="setPayTab('exempt')">
+                <span>معفى 🟡</span><span class="tab-cnt" id="cnt-tab-exempt">0</span>
+            </button>
+        </div>
+
+        <div class="tab-summary-bar" id="tabSummaryBar">
+            <span>المعروض: 0 طالب</span>
+            <span style="color:var(--btn-green);">الإجمالي: 0 ج</span>
+        </div>
+
+        <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <select id="payGroupFilter" class="form-input" style="flex: 1;" onchange="resetAndRenderList()">
+                <option value="">كل المجموعات</option>
+            </select>
+            <input type="text" id="paySearchInput" class="form-input" style="flex: 1.7;" placeholder="🔍 ابحث باسم أو كود..." oninput="resetAndRenderList()">
+        </div>
+
+        <div id="paymentStudentsList" style="min-height: 140px; display: flex; flex-direction: column; gap: 8px;"></div>
+
+        <div class="pagination-controls">
+            <button class="page-btn" id="prevPageBtn" onclick="changePage(-1)">السابق</button>
+            <span class="page-info" id="pageInfoDisplay">صفحة 1</span>
+            <button class="page-btn" id="nextPageBtn" onclick="changePage(1)">التالي</button>
+        </div>
+    </div>
+
+    <!-- نافذة التحصيل السريع بالكود أو كاميرا الـ QR -->
+    <div class="fast-pay-overlay" id="fastPayOverlay">
+        <div class="fast-pay-box">
+            <h3 style="color:#34d399; font-size:15px; font-weight:900;"><i class="fa-solid fa-bolt"></i> التحصيل السريع للاشتراكات</h3>
+            <div class="fp-tabs">
+                <button class="fp-tab active" id="fpTabManual" onclick="window.switchFastPayTab('manual')"><i class="fa-solid fa-keyboard"></i> كود 4 أرقام</button>
+                <button class="fp-tab" id="fpTabCamera" onclick="window.switchFastPayTab('camera')"><i class="fa-solid fa-camera"></i> كاميرا QR</button>
+            </div>
+            <div id="fpManualPane">
+                <p style="font-size:10.5px; color:#94a3b8; margin-bottom:8px;">اكتب كود الطالب (4 أرقام) لفتح نافذة السداد فوراً</p>
+                <input type="tel" id="fpCodeInput" class="fp-code-input" placeholder="----" maxlength="4" autocomplete="off" oninput="window.checkFastPayCode(this)">
+            </div>
+            <div id="fpCameraPane" style="display:none;">
+                <div id="finCamReaderBox"></div>
+            </div>
+            <div class="fp-status" id="fpStatusMsg">بانتظار إدخال الكود أو مسح الكارنيه...</div>
+            <button onclick="window.closeFastPayScanner()" style="width:100%; background:#475569; color:#fff; border:none; padding:9px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="printSection"></div>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-house"></i><span>الرئيسية</span></a>
+        <a href="groups.html" class="nav-item"><i class="fa-solid fa-layer-group"></i><span>الصفوف</span></a>
+        <a href="students.html" class="nav-item"><i class="fa-solid fa-users"></i><span>الطلاب</span></a>
+        <a href="grades.html" class="nav-item"><i class="fa-solid fa-graduation-cap"></i><span>الدرجات</span></a>
+        <a href="behavior.html" class="nav-item"><i class="fa-solid fa-star"></i><span>السلوك</span></a>
+        <a href="financial.html" class="nav-item active"><i class="fa-solid fa-money-bill-wave"></i><span>المالية</span></a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, collection, updateDoc, setDoc, deleteDoc, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCPFOwLEjtPWl89wZTbAqQoNVUmIVTkzEI", authDomain: "smart-center-saas-53d3e.firebaseapp.com", projectId: "smart-center-saas-53d3e",
+            storageBucket: "smart-center-saas-53d3e.firebasestorage.app", messagingSenderId: "59706619521", appId: "1:59706619521:web:aba7722ddf2073fceebf80"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        enableIndexedDbPersistence(db).catch(err => console.log("Offline Error:", err.code));
+
+        const currentCenterId = sessionStorage.getItem("activeCenterId");
+
+        window.allStudentsData = window.allStudentsData || [];
+        window.allGroupsData = window.allGroupsData || [];
+        window.monthlyExpenses = window.monthlyExpenses || [];
+        window.centerPhoneForWhatsApp = window.centerPhoneForWhatsApp || "01004999884";
+        window.currentPage = 1;
+        window.itemsPerPage = 20;
+        window.currentPayTab = 'all';
+
+        const EXPENSE_CATEGORIES = [
+            "طباعة ومذكرات",
+            "إيجار القاعة",
+            "كهرباء ومرافق",
+            "خامات تجارب",
+            "حوافز وجوائز",
+            "صيانة وأجهزة",
+            "أخرى"
+        ];
+
+        const PAY_METHODS = ["كاش 💵", "إنستاباي 🏦", "محفظة إلكترونية 📱"];
+
+        function getLocalIsoDate(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getPaddedMonthKey(mKey) {
+            if (!mKey || !mKey.includes('-')) return mKey;
+            const [y, m] = mKey.split('-');
+            return `${y}-${String(m).padStart(2, '0')}`;
+        }
+
+        function getPrevMonthKey(mKey) {
+            if (!mKey || !mKey.includes('-')) return null;
+            const [y, m] = mKey.split('-').map(Number);
+            const d = new Date(y, m - 2, 1);
+            return `${d.getFullYear()}-${d.getMonth() + 1}`;
+        }
+
+        function checkNetworkStatus() {
+            const dot = document.getElementById('networkStatus');
+            if (dot) dot.style.backgroundColor = navigator.onLine ? 'var(--btn-green)' : 'var(--btn-red)';
+        }
+        window.addEventListener('online', checkNetworkStatus);
+        window.addEventListener('offline', checkNetworkStatus);
+        checkNetworkStatus();
+
+        window.toggleMoreFinTools = function() {
+            const d = document.getElementById('moreFinDrawer');
+            const c = document.getElementById('moreFinCaret');
+            if (!d) return;
+            const open = d.classList.toggle('show');
+            if (c) c.className = open ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+        };
+
+        window.changeFinancialMonth = function() {
+            const selected = document.getElementById("monthSelector").value;
+            sessionStorage.setItem('finSelectedMonth', selected);
+            window.calculateFinancials();
+            window.resetAndRenderList();
+        };
+
+        onSnapshot(doc(db, "centers_auth", currentCenterId), (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                localStorage.setItem('classy_auth_' + currentCenterId, JSON.stringify(data));
+                const tName = data.teacher_name || data.center_name || data.name || "كيميائي / يحيى علي الزيادي";
+                const tPhone = data.teacher_phone || data.phone || data.support_phone || "01004999884";
+                document.getElementById("teacherName").innerText = tName;
+                document.getElementById("teacherPhone").innerHTML = `<i class="fa-solid fa-phone"></i> ${tPhone}`;
+                if(data.teacher_photo) document.getElementById("teacherPhoto").src = data.teacher_photo;
+                window.centerPhoneForWhatsApp = tPhone;
+            }
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "groups"), (snap) => {
+            window.allGroupsData = [];
+            const groupFilter = document.getElementById("payGroupFilter");
+            const currentValue = groupFilter.value;
+            groupFilter.innerHTML = '<option value="">كل المجموعات</option>';
+            snap.forEach(d => {
+                let g = { id: d.id, ...d.data() };
+                window.allGroupsData.push(g);
+                groupFilter.innerHTML += `<option value="${g.id}">${g.group_name || g.name}</option>`;
+            });
+            groupFilter.value = currentValue;
+            localStorage.setItem('classy_groups_' + currentCenterId, JSON.stringify(window.allGroupsData));
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "students"), (snap) => {
+            window.allStudentsData = [];
+            snap.forEach(d => window.allStudentsData.push({ id: d.id, ...d.data() }));
+            localStorage.setItem('classy_students_' + currentCenterId, JSON.stringify(window.allStudentsData));
+            window.calculateFinancials();
+            window.renderPaymentList();
+        });
+
+        onSnapshot(collection(db, "centers", currentCenterId, "expenses"), (snap) => {
+            window.monthlyExpenses = [];
+            snap.forEach(d => window.monthlyExpenses.push({ id: d.id, ...d.data() }));
+            localStorage.setItem('classy_expenses_' + currentCenterId, JSON.stringify(window.monthlyExpenses));
+            window.calculateFinancials();
+        });
+
+        window.formatMonthKeyAr = function(mKey) {
+            if (!mKey) return '-';
+            const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+            const parts = String(mKey).split('-');
+            if (parts.length === 2) {
+                const y = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10) - 1;
+                if (monthNames[m] && !isNaN(y)) return `${monthNames[m]} ${y}`;
+            }
+            return mKey;
+        };
+
+        window.setPayTab = function(tab) {
+            window.currentPayTab = tab;
+            ['all', 'paid', 'partial', 'unpaid', 'exempt'].forEach(t => {
+                const btn = document.getElementById('tab-' + t);
+                if (btn) btn.className = 'fin-tab-btn' + (t === tab ? ` active-${t}` : '');
+            });
+            window.currentPage = 1;
+            window.renderPaymentList();
+        };
+
+        window.resetAndRenderList = function() {
+            window.currentPage = 1;
+            window.renderPaymentList();
+        };
+
+        window.changePage = function(dir) {
+            window.currentPage += dir;
+            window.renderPaymentList();
+        };
+
+        window.getStudentMonthRecord = function(student, monthKey) {
+            if (!student || !student.payments_history) return null;
+            const padded = getPaddedMonthKey(monthKey);
+            return student.payments_history[monthKey] || student.payments_history[padded] || null;
+        };
+
+        window.getStudentMonthStatus = function(student, monthKey) {
+            if (!student) return 'unpaid';
+            const padded = getPaddedMonthKey(monthKey);
+            if (student.payments) {
+                if (student.payments[monthKey]) return student.payments[monthKey];
+                if (student.payments[padded]) return student.payments[padded];
+            }
+            const histRec = window.getStudentMonthRecord(student, monthKey);
+            if (histRec && histRec.status) return histRec.status;
+            const currentMonthKey = `${new Date().getFullYear()}-${new Date().getMonth() + 1}`;
+            if (monthKey === currentMonthKey && student.payment_status) {
+                if ((student.payment_status === 'paid' || student.payment_status === 'partial') && student.payment_month && student.payment_month !== monthKey && student.payment_month !== padded) {
+                    return 'unpaid';
+                }
+                return student.payment_status;
+            }
+            if ((student.payment_month === monthKey || student.payment_month === padded) && student.payment_status === 'paid') return 'paid';
+            return 'unpaid';
+        };
+
+        window.getStudentPaidAmount = function(student, monthKey) {
+            const st = window.getStudentMonthStatus(student, monthKey);
+            if (st !== 'paid' && st !== 'partial') return 0;
+            const rec = window.getStudentMonthRecord(student, monthKey);
+            if (rec && rec.amount !== undefined && rec.amount !== null && !isNaN(parseFloat(rec.amount))) {
+                return parseFloat(rec.amount);
+            }
+            return st === 'paid' ? (parseFloat(student.sub_val) || 0) : 0;
+        };
+
+        window.getStudentRemainingAmount = function(student, monthKey) {
+            const st = window.getStudentMonthStatus(student, monthKey);
+            if (st === 'paid' || st === 'exempt') return 0;
+            const sub = parseFloat(student.sub_val) || 0;
+            if (st === 'partial') {
+                const rec = window.getStudentMonthRecord(student, monthKey);
+                if (rec && rec.remaining !== undefined && !isNaN(parseFloat(rec.remaining))) {
+                    return Math.max(0, parseFloat(rec.remaining));
+                }
+                return Math.max(0, sub - window.getStudentPaidAmount(student, monthKey));
+            }
+            return sub;
+        };
+
+        // ================= حساب مؤشرات أي شهر (للمقارنة والرسم البياني) =================
+        function computeMonthSummary(monthKey) {
+            const padded = getPaddedMonthKey(monthKey);
+            let target = 0, revenue = 0, expenses = 0, remaining = 0;
+            let paidCount = 0, partialCount = 0, unpaidCount = 0, exemptCount = 0, payableCount = 0;
+
+            window.allStudentsData.forEach(s => {
+                if (s.is_suspended) return;
+                const sub = parseFloat(s.sub_val) || 0;
+                const st = window.getStudentMonthStatus(s, monthKey);
+                if (st === 'exempt') {
+                    exemptCount++;
+                    return;
+                }
+                payableCount++;
+                target += sub;
+                if (st === 'paid') {
+                    paidCount++;
+                    revenue += window.getStudentPaidAmount(s, monthKey);
+                } else if (st === 'partial') {
+                    partialCount++;
+                    revenue += window.getStudentPaidAmount(s, monthKey);
+                    remaining += window.getStudentRemainingAmount(s, monthKey);
+                } else {
+                    unpaidCount++;
+                    remaining += sub;
+                }
+            });
+
+            let expCount = 0;
+            window.monthlyExpenses.forEach(e => {
+                if (e.month === monthKey || e.month === padded) {
+                    expenses += parseFloat(e.amount) || 0;
+                    expCount++;
+                }
+            });
+
+            return {
+                target, revenue, expenses, remaining,
+                net: revenue - expenses,
+                zakat: Math.round(revenue * 0.025),
+                arpu: payableCount > 0 ? Math.round(revenue / payableCount) : 0,
+                targetPercent: target > 0 ? Math.round((revenue / target) * 100) : 0,
+                paidCount, partialCount, unpaidCount, exemptCount, payableCount, expCount
+            };
+        }
+
+        window.calculateFinancials = function() {
+            const selectedMonth = document.getElementById("monthSelector")?.value;
+            if (!selectedMonth) return;
+
+            const cur = computeMonthSummary(selectedMonth);
+            const prevKey = getPrevMonthKey(selectedMonth);
+            const prev = prevKey ? computeMonthSummary(prevKey) : null;
+
+            // حساب مديونيات المذكرات (المحفظة السالبة)
+            let totalDebts = 0, debtorsCount = 0;
+            window.allStudentsData.forEach(s => {
+                if (s.is_suspended) return;
+                const wb = Number(s.wallet_balance) || 0;
+                if (wb < 0) {
+                    totalDebts += Math.abs(wb);
+                    debtorsCount++;
+                }
+            });
+
+            const netDisplay = document.getElementById("netProfitDisplay");
+            netDisplay.innerHTML = `${cur.net.toLocaleString('en-US')} <span>ج.م</span>`;
+            netDisplay.style.color = cur.net >= 0 ? "var(--btn-green)" : "var(--btn-red)";
+            netDisplay.style.textShadow = cur.net >= 0 ? "0 0 20px rgba(16, 185, 129, 0.2)" : "0 0 20px rgba(239, 68, 68, 0.2)";
+
+            // وسم المقارنة بالشهر السابق
+            const momEl = document.getElementById("momCompareBadge");
+            if (momEl) {
+                if (prev && (prev.revenue > 0 || prev.expenses > 0)) {
+                    const diff = cur.net - prev.net;
+                    if (diff > 0) {
+                        momEl.className = "mom-badge mom-up";
+                        momEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> زيادة +${diff.toLocaleString('en-US')} ج عن ${window.formatMonthKeyAr(prevKey)}`;
+                    } else if (diff < 0) {
+                        momEl.className = "mom-badge mom-down";
+                        momEl.innerHTML = `<i class="fa-solid fa-arrow-trend-down"></i> أقل ${diff.toLocaleString('en-US')} ج عن ${window.formatMonthKeyAr(prevKey)}`;
+                    } else {
+                        momEl.className = "mom-badge mom-flat";
+                        momEl.innerHTML = `= نفس صافي ${window.formatMonthKeyAr(prevKey)}`;
+                    }
+                } else {
+                    momEl.className = "mom-badge mom-flat";
+                    momEl.innerHTML = `<i class="fa-regular fa-calendar"></i> ${window.formatMonthKeyAr(selectedMonth)}`;
+                }
+            }
+
+            document.getElementById("totalRevenueDisplay").innerText = `${cur.revenue.toLocaleString('en-US')} ج`;
+            document.getElementById("revenueSubLabel").innerText = `${cur.paidCount} خالص${cur.partialCount ? ` • ${cur.partialCount} جزئي` : ''}`;
+            document.getElementById("totalExpensesDisplay").innerText = `${cur.expenses.toLocaleString('en-US')} ج`;
+            document.getElementById("expenseSubLabel").innerText = `${cur.expCount} بند مصروف`;
+            document.getElementById("monthlyTargetDisplay").innerText = `${cur.target.toLocaleString('en-US')} ج`;
+            document.getElementById("monthlyRemLabel").innerText = `متبقي: ${cur.remaining.toLocaleString('en-US')} ج`;
+            document.getElementById("walletDebtsDisplay").innerText = `${totalDebts.toLocaleString('en-US')} ج`;
+            document.getElementById("walletDebtsCountLabel").innerText = `${debtorsCount} طالب`;
+            document.getElementById("arpuDisplay").innerText = `${cur.arpu.toLocaleString('en-US')} ج`;
+            document.getElementById("zakatDisplay").innerText = `${cur.zakat.toLocaleString('en-US')} ج`;
+
+            document.getElementById("targetPercentDisplay").innerText = `${cur.targetPercent}%`;
+            document.getElementById("targetProgressBar").style.width = `${Math.min(100, cur.targetPercent)}%`;
+            document.getElementById("lateStudentsCount").innerText = `${(cur.unpaidCount + cur.partialCount).toLocaleString('en-US')} طالب`;
+        };
+
+        // ================= عرض قائمة دفع الطلاب =================
+        window.renderPaymentList = function() {
+            const selectedMonth = document.getElementById("monthSelector")?.value;
+            if (!selectedMonth) return;
+            const q = (document.getElementById("paySearchInput")?.value || '').trim().toLowerCase();
+            const grp = document.getElementById("payGroupFilter")?.value || '';
+            const container = document.getElementById("paymentStudentsList");
+            const countBadge = document.getElementById("payListCount");
+            if (!container) return;
+
+            let baseFiltered = window.allStudentsData.filter(s => !s.is_suspended);
+            if (grp) baseFiltered = baseFiltered.filter(s => s.group_id === grp);
+            if (q) baseFiltered = baseFiltered.filter(s => (s.student_name || '').toLowerCase().includes(q) || (s.barcode || '').includes(q));
+
+            let paidArr = [], partialArr = [], unpaidArr = [], exemptArr = [];
+            baseFiltered.forEach(s => {
+                const st = window.getStudentMonthStatus(s, selectedMonth);
+                if (st === 'paid') paidArr.push(s);
+                else if (st === 'partial') partialArr.push(s);
+                else if (st === 'exempt') exemptArr.push(s);
+                else unpaidArr.push(s);
+            });
+
+            document.getElementById("cnt-tab-all").innerText = baseFiltered.length;
+            document.getElementById("cnt-tab-paid").innerText = paidArr.length;
+            document.getElementById("cnt-tab-partial").innerText = partialArr.length;
+            document.getElementById("cnt-tab-unpaid").innerText = unpaidArr.length;
+            document.getElementById("cnt-tab-exempt").innerText = exemptArr.length;
+
+            let filtered = baseFiltered;
+            if (window.currentPayTab === 'paid') filtered = paidArr;
+            else if (window.currentPayTab === 'partial') filtered = partialArr;
+            else if (window.currentPayTab === 'unpaid') filtered = unpaidArr;
+            else if (window.currentPayTab === 'exempt') filtered = exemptArr;
+
+            countBadge.innerText = filtered.length;
+
+            // ملخص التبويب
+            const summaryBar = document.getElementById("tabSummaryBar");
+            if (summaryBar) {
+                let paidMoney = 0, remMoney = 0, exemptMoney = 0;
+                filtered.forEach(s => {
+                    const st = window.getStudentMonthStatus(s, selectedMonth);
+                    if (st === 'paid') paidMoney += window.getStudentPaidAmount(s, selectedMonth);
+                    else if (st === 'partial') { paidMoney += window.getStudentPaidAmount(s, selectedMonth); remMoney += window.getStudentRemainingAmount(s, selectedMonth); }
+                    else if (st === 'exempt') exemptMoney += (parseFloat(s.sub_val) || 0);
+                    else remMoney += (parseFloat(s.sub_val) || 0);
+                });
+
+                let rightPart = '';
+                if (window.currentPayTab === 'paid') rightPart = `<span style="color:var(--btn-green);">المُحصل: ${paidMoney.toLocaleString('en-US')} ج</span>`;
+                else if (window.currentPayTab === 'partial') rightPart = `<span style="color:#fb923c;">مدفوع: ${paidMoney.toLocaleString('en-US')} ج • باقي: ${remMoney.toLocaleString('en-US')} ج</span>`;
+                else if (window.currentPayTab === 'unpaid') rightPart = `<span style="color:var(--btn-red);">المتبقي: ${remMoney.toLocaleString('en-US')} ج</span>`;
+                else if (window.currentPayTab === 'exempt') rightPart = `<span style="color:var(--btn-gold);">قيمة الإعفاء: ${exemptMoney.toLocaleString('en-US')} ج</span>`;
+                else rightPart = `<span style="color:var(--btn-green);">محصّل: ${paidMoney.toLocaleString('en-US')} ج</span> • <span style="color:var(--btn-red);">باقي: ${remMoney.toLocaleString('en-US')} ج</span>`;
+
+                summaryBar.innerHTML = `<span>المعروض: ${filtered.length} طالب</span><span>${rightPart}</span>`;
+            }
+
+            const totalPages = Math.ceil(filtered.length / window.itemsPerPage) || 1;
+            if (window.currentPage > totalPages) window.currentPage = totalPages;
+            if (window.currentPage < 1) window.currentPage = 1;
+
+            document.getElementById("pageInfoDisplay").innerText = `صفحة ${window.currentPage} من ${totalPages}`;
+            document.getElementById("prevPageBtn").disabled = window.currentPage === 1;
+            document.getElementById("nextPageBtn").disabled = window.currentPage === totalPages;
+
+            let start = (window.currentPage - 1) * window.itemsPerPage;
+            let paginated = filtered.slice(start, start + window.itemsPerPage);
+
+            let html = '';
+            paginated.forEach(s => {
+                let mStatus = window.getStudentMonthStatus(s, selectedMonth);
+                let rec = window.getStudentMonthRecord(s, selectedMonth);
+                let subVal = parseFloat(s.sub_val) || 0;
+                let paidAmt = window.getStudentPaidAmount(s, selectedMonth);
+                let remAmt = window.getStudentRemainingAmount(s, selectedMonth);
+
+                let cardCls = mStatus === 'paid' ? 'card-paid' : (mStatus === 'partial' ? 'card-partial' : (mStatus === 'exempt' ? 'card-exempt' : 'card-unpaid'));
+                let metaHtml = '';
+
+                if (mStatus === 'paid') {
+                    const dtText = rec && rec.date_str ? `${rec.date_str}${rec.time_str ? ' - ' + rec.time_str : ''}` : 'تم السداد';
+                    const mTxt = rec && rec.method ? ` • ${rec.method}` : '';
+                    const notePart = rec && rec.note ? ` • 📝 ${rec.note}` : '';
+                    metaHtml = `<span style="color:#34d399;"><i class="fa-solid fa-calendar-check"></i> ${dtText}${mTxt}${notePart}</span>`;
+                } else if (mStatus === 'partial') {
+                    const mTxt = rec && rec.method ? ` (${rec.method})` : '';
+                    metaHtml = `<span style="color:#fb923c;"><i class="fa-solid fa-circle-half-stroke"></i> دفع <b>${paidAmt} ج</b>${mTxt} • متبقي <b style="color:#f87171;">${remAmt} ج</b></span>`;
+                } else if (mStatus === 'exempt') {
+                    const reasonTxt = (rec && rec.reason) || s.exemption_reason || 'معفى من الاشتراك';
+                    metaHtml = `<span style="color:var(--btn-gold);"><i class="fa-solid fa-circle-info"></i> ${reasonTxt}</span>`;
+                } else {
+                    metaHtml = `<span style="color:#fca5a5;"><i class="fa-regular fa-clock"></i> لم يسدد اشتراك الشهر</span>`;
+                }
+
+                const completeBtn = mStatus === 'partial'
+                    ? `<button class="btn-mini-complete" onclick="fastUpdatePay('${s.barcode}', 'complete')"><i class="fa-solid fa-plus"></i> تكملة (${remAmt} ج)</button>`
+                    : '';
+                const receiptBtn = (mStatus === 'paid' || mStatus === 'partial')
+                    ? `<button class="btn-mini-receipt" onclick="sendPaymentReceipt('${s.barcode}', '${selectedMonth}')"><i class="fa-brands fa-whatsapp"></i> إيصال</button>`
+                    : '';
+
+                html += `
+                <div class="pay-student-card ${cardCls}">
+                    <div class="pay-info">
+                        <strong>${s.student_name}</strong>
+                        <span>${s.barcode} | ${s.group_name || 'بدون'} | <strong style="color:var(--btn-green);">${(mStatus === 'paid' ? paidAmt : subVal).toLocaleString('en-US')} ج</strong></span>
+                    </div>
+                    <div class="pay-meta-row">
+                        <div>${metaHtml}</div>
+                        <div class="pay-extra-btns">
+                            ${completeBtn}
+                            ${receiptBtn}
+                            <button class="btn-mini-ledger" onclick="openStudentPaymentHistory('${s.barcode}')"><i class="fa-solid fa-clock-rotate-left"></i> السجل</button>
+                        </div>
+                    </div>
+                    <div class="pay-actions">
+                        <button class="pay-btn ${mStatus === 'paid' ? 'active-paid' : (mStatus === 'partial' ? 'active-partial' : '')}" onclick="fastUpdatePay('${s.barcode}', 'paid')">${mStatus === 'partial' ? 'تعديل / تكملة' : 'دفع'}</button>
+                        <button class="pay-btn ${mStatus === 'unpaid' ? 'active-unpaid' : ''}" onclick="fastUpdatePay('${s.barcode}', 'unpaid')">لم يدفع</button>
+                        <button class="pay-btn ${mStatus === 'exempt' ? 'active-exempt' : ''}" onclick="fastUpdatePay('${s.barcode}', 'exempt')">معفى</button>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html || '<div style="text-align:center; padding:18px; color:gray; font-size:11px; font-weight:bold;">لا توجد نتائج في هذه القائمة...</div>';
+        };
+
+        // ================= التحديث الذكي للدفع (كامل / جزئي / تكملة + طريقة الدفع + سجل الحركات اليومية) =================
+        window.fastUpdatePay = async function(barcode, status) {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            const currentMonthKey = `${new Date().getFullYear()}-${new Date().getMonth() + 1}`;
+            const monthLabel = document.getElementById("monthSelector").options[document.getElementById("monthSelector").selectedIndex]?.text || selectedMonth;
+            const student = window.allStudentsData.find(x => x.barcode === barcode);
+            if (!student) return;
+
+            const existingRec = window.getStudentMonthRecord(student, selectedMonth);
+            const existingStatus = window.getStudentMonthStatus(student, selectedMonth);
+            const subVal = parseFloat(student.sub_val) || 0;
+
+            const role = sessionStorage.getItem("userRole");
+            const collector = role === "supervisor"
+                ? ("المشرف: " + (sessionStorage.getItem("supervisorName") || "مشرف"))
+                : (document.getElementById("teacherName")?.innerText || "الإدارة");
+
+            const now = new Date();
+            const isoToday = getLocalIsoDate(now);
+            const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+            const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+            let updateData = {};
+            let sendWaAfter = false;
+
+            if (status === 'paid' || status === 'complete') {
+                const isCompleting = (status === 'complete' || existingStatus === 'partial');
+                const prevPaid = isCompleting ? window.getStudentPaidAmount(student, selectedMonth) : 0;
+                const remNeeded = isCompleting ? Math.max(0, subVal - prevPaid) : subVal;
+                const methodOpts = PAY_METHODS.map(m => `<option value="${m}" ${(existingRec?.method === m) ? 'selected' : ''}>${m}</option>`).join('');
+
+                window._onPayAmtInput = function() {
+                    const entered = parseFloat(document.getElementById('swal-pay-amount')?.value) || 0;
+                    const totalAfter = isCompleting ? (prevPaid + entered) : entered;
+                    const box = document.getElementById('swal-partial-hint');
+                    if (!box) return;
+                    if (subVal > 0 && totalAfter < subVal) {
+                        const rem = Math.max(0, subVal - totalAfter);
+                        box.style.display = 'block';
+                        document.getElementById('swal-partial-rem-txt').innerText = `${rem} ج`;
+                    } else {
+                        box.style.display = 'none';
+                    }
+                };
+
+                const { value: payForm } = await Swal.fire({
+                    title: isCompleting ? `🟠 تكملة سداد: ${student.student_name}` : `💰 تسجيل سداد: ${student.student_name}`,
+                    html: `
+                        <div style="text-align:right; font-size:12px;">
+                            <div style="margin-bottom:8px; color:var(--btn-gold); text-align:center; font-weight:900;">
+                                شهر: ${monthLabel} • الاشتراك الأساسي: ${subVal} ج
+                                ${isCompleting ? `<div style="color:#fb923c; font-size:11px; margin-top:2px;">مدفوع سابقاً: ${prevPaid} ج | المتبقي: ${remNeeded} ج</div>` : ''}
+                            </div>
+                            <div class="swal-form-group">
+                                <label>${isCompleting ? 'المبلغ المدفوع الآن (إضافة على السابق):' : 'المبلغ المدفوع الآن (ج.م):'}</label>
+                                <input id="swal-pay-amount" type="number" class="swal2-input" value="${remNeeded}" oninput="window._onPayAmtInput()" style="margin:0 !important;">
+                            </div>
+                            <div id="swal-partial-hint" style="display:none; background:rgba(234,88,12,0.14); border:1px solid #f97316; border-radius:8px; padding:7px 9px; margin-bottom:8px; font-size:11px; color:#fed7aa;">
+                                <div>⚠️ المبلغ أقل من الاشتراك الأساسي — سيتبقى <strong id="swal-partial-rem-txt" style="color:#fbbf24;">0 ج</strong></div>
+                                <label style="display:flex; align-items:center; gap:6px; margin-top:5px; color:#fff; cursor:pointer;">
+                                    <input type="checkbox" id="swal-is-discount" style="width:15px; height:15px; accent-color:#10b981;">
+                                    اعتباره خالص بخصم (لا يوجد باقي على الطالب)
+                                </label>
+                            </div>
+                            <div class="swal-form-group">
+                                <label>طريقة الدفع:</label>
+                                <select id="swal-pay-method" class="swal2-select" style="margin:0 !important;">${methodOpts}</select>
+                            </div>
+                            <div class="swal-form-group">
+                                <label>ملاحظة (اختياري):</label>
+                                <input id="swal-pay-note" type="text" class="swal2-input" value="${isCompleting ? '' : (existingRec?.note || '')}" placeholder="مثلاً: دفعة أولى / خصم أخوة..." style="margin:0 !important;">
+                            </div>
+                            <label style="display:flex; align-items:center; gap:7px; font-size:11px; color:#4ade80; margin-top:6px; cursor:pointer; font-weight:800;">
+                                <input type="checkbox" id="swal-pay-wa" style="width:15px; height:15px; accent-color:#10b981;">
+                                إرسال إيصال السداد لولي الأمر عبر واتساب
+                            </label>
+                        </div>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: '✅ تأكيد وحفظ',
+                    cancelButtonText: 'إلغاء',
+                    confirmButtonColor: '#10b981',
+                    didOpen: () => window._onPayAmtInput(),
+                    preConfirm: () => {
+                        const amt = parseFloat(document.getElementById('swal-pay-amount').value);
+                        if (isNaN(amt) || amt <= 0) { Swal.showValidationMessage('أدخل مبلغاً أكبر من صفر'); return false; }
+                        return {
+                            paidNow: amt,
+                            method: document.getElementById('swal-pay-method').value,
+                            note: document.getElementById('swal-pay-note').value.trim(),
+                            isDiscount: Boolean(document.getElementById('swal-is-discount')?.checked),
+                            sendWa: document.getElementById('swal-pay-wa').checked
+                        };
+                    }
+                });
+                if (!payForm) return;
+                sendWaAfter = payForm.sendWa;
+
+                const newTotalPaid = isCompleting ? (prevPaid + payForm.paidNow) : payForm.paidNow;
+                const isPartialFinal = (subVal > 0 && newTotalPaid < subVal && !payForm.isDiscount);
+                const finalStatus = isPartialFinal ? 'partial' : 'paid';
+                const remainingVal = isPartialFinal ? Math.max(0, subVal - newTotalPaid) : 0;
+
+                // حفظ سجل الدفعات (Transactions) لدقة خزنة اليوم
+                let prevTx = (isCompleting && existingRec && Array.isArray(existingRec.transactions)) ? [...existingRec.transactions] : [];
+                if (isCompleting && prevTx.length === 0 && prevPaid > 0) {
+                    prevTx.push({
+                        amount: prevPaid, method: existingRec?.method || 'كاش 💵',
+                        iso_date: existingRec?.iso_date || (existingRec?.paid_at ? String(existingRec.paid_at).slice(0, 10) : ''),
+                        date_str: existingRec?.date_str || '', time_str: existingRec?.time_str || '', by: existingRec?.by || collector
+                    });
+                }
+                prevTx.push({
+                    amount: payForm.paidNow, method: payForm.method, note: payForm.note,
+                    iso_date: isoToday, paid_at: now.toISOString(), date_str: dateStr, time_str: timeStr, by: collector
+                });
+
+                updateData[`payments.${selectedMonth}`] = finalStatus;
+                updateData[`payments_history.${selectedMonth}`] = {
+                    status: finalStatus,
+                    amount: newTotalPaid,
+                    remaining: remainingVal,
+                    method: payForm.method,
+                    note: payForm.note || (existingRec?.note || ''),
+                    paid_at: now.toISOString(),
+                    iso_date: isoToday,
+                    date_str: dateStr,
+                    time_str: timeStr,
+                    by: collector,
+                    month_label: monthLabel,
+                    transactions: prevTx
+                };
+                if (selectedMonth === currentMonthKey) {
+                    updateData.payment_status = finalStatus;
+                    updateData.payment_month = selectedMonth;
+                }
+            } else if (status === 'exempt') {
+                const { value: r } = await Swal.fire({
+                    title: 'سبب الإعفاء:',
+                    input: 'text',
+                    inputValue: (existingRec && existingRec.reason) || student?.exemption_reason || '',
+                    showCancelButton: true,
+                    confirmButtonText: 'حفظ الإعفاء',
+                    cancelButtonText: 'إلغاء'
+                });
+                if (!r) return;
+                updateData.exemption_reason = r;
+                updateData[`payments.${selectedMonth}`] = 'exempt';
+                updateData[`payments_history.${selectedMonth}`] = {
+                    status: 'exempt', reason: r, paid_at: now.toISOString(), iso_date: isoToday,
+                    date_str: dateStr, time_str: timeStr, by: collector, month_label: monthLabel
+                };
+                if (selectedMonth === currentMonthKey) updateData.payment_status = 'exempt';
+            } else {
+                updateData[`payments.${selectedMonth}`] = 'unpaid';
+                updateData[`payments_history.${selectedMonth}`] = {
+                    status: 'unpaid', amount: 0, remaining: subVal, updated_at: now.toISOString(), by: collector, month_label: monthLabel, transactions: []
+                };
+                if (selectedMonth === currentMonthKey) updateData.payment_status = 'unpaid';
+            }
+
+            try {
+                await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), updateData);
+                Swal.fire({toast:true, position:'top', icon:'success', title: 'تم التحديث في السجل بنجاح ✅', showConfirmButton:false, timer:1400});
+                if (sendWaAfter) {
+                    setTimeout(() => window.sendPaymentReceipt(barcode, selectedMonth), 350);
+                }
+            } catch {
+                Swal.fire({toast:true, position:'top', icon:'error', title:'خطأ في التحديث', showConfirmButton:false, timer:1500});
+            }
+        };
+
+        // ================= خزنة اليوم / تقفيل اليوم =================
+        window.openDailyClosingModal = function() {
+            const todayIso = getLocalIsoDate();
+            Swal.fire({
+                title: '🧾 خزنة وتقفيل اليوم',
+                html: `
+                    <div style="text-align:right; font-family:'Cairo';">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:10px;">
+                            <label style="font-size:11px; color:#cbd5e1; white-space:nowrap;">اختر اليوم:</label>
+                            <input type="date" id="dailyCloseDate" class="form-input" value="${todayIso}" onchange="window.renderDailyClosingBody()">
+                        </div>
+                        <div id="dailyClosingBody" style="max-height:56vh; overflow-y:auto;"></div>
+                    </div>
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                didOpen: () => window.renderDailyClosingBody()
+            });
+        };
+
+        window.renderDailyClosingBody = function() {
+            const targetIso = document.getElementById('dailyCloseDate')?.value || getLocalIsoDate();
+            const box = document.getElementById('dailyClosingBody');
+            if (!box) return;
+
+            const incomeItems = [];
+            const methodTotals = {};
+            const collectorTotals = {};
+
+            window.allStudentsData.forEach(s => {
+                if (!s.payments_history || typeof s.payments_history !== 'object') return;
+                Object.entries(s.payments_history).forEach(([mKey, rec]) => {
+                    if (!rec || (rec.status !== 'paid' && rec.status !== 'partial')) return;
+                    if (Array.isArray(rec.transactions) && rec.transactions.length > 0) {
+                        rec.transactions.forEach(tx => {
+                            const txIso = tx.iso_date || (tx.paid_at ? getLocalIsoDate(new Date(tx.paid_at)) : '');
+                            if (txIso === targetIso && Number(tx.amount) > 0) {
+                                const amt = Number(tx.amount);
+                                const mtd = tx.method || 'كاش 💵';
+                                const col = tx.by || 'الإدارة';
+                                incomeItems.push({ name: s.student_name, group: s.group_name || '', month: rec.month_label || window.formatMonthKeyAr(mKey), amount: amt, method: mtd, time: tx.time_str || '', by: col });
+                                methodTotals[mtd] = (methodTotals[mtd] || 0) + amt;
+                                collectorTotals[col] = (collectorTotals[col] || 0) + amt;
+                            }
+                        });
+                    } else {
+                        const recIso = rec.iso_date || (rec.paid_at ? getLocalIsoDate(new Date(rec.paid_at)) : '');
+                        if (recIso === targetIso) {
+                            const amt = parseFloat(rec.amount) || parseFloat(s.sub_val) || 0;
+                            if (amt > 0) {
+                                const mtd = rec.method || 'كاش 💵';
+                                const col = rec.by || 'الإدارة';
+                                incomeItems.push({ name: s.student_name, group: s.group_name || '', month: rec.month_label || window.formatMonthKeyAr(mKey), amount: amt, method: mtd, time: rec.time_str || '', by: col });
+                                methodTotals[mtd] = (methodTotals[mtd] || 0) + amt;
+                                collectorTotals[col] = (collectorTotals[col] || 0) + amt;
+                            }
+                        }
+                    }
+                });
+            });
+
+            const dayExps = window.monthlyExpenses.filter(e => {
+                const eIso = e.iso_date || (e.date ? getLocalIsoDate(new Date(e.date)) : '');
+                return eIso === targetIso;
+            });
+
+            const totalIn = incomeItems.reduce((a, b) => a + b.amount, 0);
+            const totalOut = dayExps.reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
+            const netDay = totalIn - totalOut;
+
+            const methodsHtml = Object.keys(methodTotals).length > 0
+                ? Object.entries(methodTotals).map(([m, v]) => `<span style="background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; padding:3px 7px; border-radius:6px; font-size:10px; font-weight:900;">${m}: ${v.toLocaleString('en-US')} ج</span>`).join('')
+                : '<span style="font-size:10px; color:#64748b;">لا توجد تحصيلات في هذا اليوم</span>';
+
+            const collectorsHtml = Object.keys(collectorTotals).length > 0
+                ? `<div style="margin-top:6px; font-size:10px; color:#cbd5e1;"><strong>توزيع المستلمين:</strong> ${Object.entries(collectorTotals).map(([c, v]) => `${c} (${v.toLocaleString('en-US')} ج)`).join(' • ')}</div>`
+                : '';
+
+            const inRows = incomeItems.length === 0
+                ? '<div style="text-align:center; color:#64748b; padding:12px; font-size:11px;">لا توجد مدفوعات مسجلة في هذا اليوم.</div>'
+                : incomeItems.map(x => `
+                    <div style="background:#0f141e; border:1px solid #334155; border-radius:7px; padding:7px 9px; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <div>
+                            <div style="color:#fff; font-size:11.5px; font-weight:900;">${x.name}</div>
+                            <div style="color:#94a3b8; font-size:9.5px;">${x.month} • ${x.method}${x.time ? ' • ' + x.time : ''} • ${x.by}</div>
+                        </div>
+                        <strong style="color:#34d399; font-size:12px;">+${x.amount.toLocaleString('en-US')} ج</strong>
+                    </div>
+                `).join('');
+
+            const outRows = dayExps.length === 0 ? '' : `
+                <h4 style="color:#f87171; font-size:11.5px; margin:10px 0 6px;">مصروفات اليوم (${dayExps.length}):</h4>
+                ${dayExps.map(e => `
+                    <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); border-radius:7px; padding:6px 9px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#fff; font-size:11px;">${e.desc}${e.category ? ` (${e.category})` : ''}</span>
+                        <strong style="color:#f87171; font-size:11.5px;">-${(parseFloat(e.amount)||0).toLocaleString('en-US')} ج</strong>
+                    </div>
+                `).join('')}
+            `;
+
+            box.innerHTML = `
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px; text-align:center;">
+                    <div style="background:#0f141e; border:1px solid #10b981; border-radius:8px; padding:7px 4px;"><div style="font-size:10px; color:#94a3b8;">الوارد</div><div style="font-size:13px; font-weight:900; color:#34d399;">${totalIn.toLocaleString('en-US')} ج</div></div>
+                    <div style="background:#0f141e; border:1px solid #ef4444; border-radius:8px; padding:7px 4px;"><div style="font-size:10px; color:#94a3b8;">المصروف</div><div style="font-size:13px; font-weight:900; color:#f87171;">${totalOut.toLocaleString('en-US')} ج</div></div>
+                    <div style="background:#0f141e; border:1px solid #3b82f6; border-radius:8px; padding:7px 4px;"><div style="font-size:10px; color:#94a3b8;">صافي الخزنة</div><div style="font-size:13px; font-weight:900; color:${netDay >= 0 ? '#60a5fa' : '#f87171'};">${netDay.toLocaleString('en-US')} ج</div></div>
+                </div>
+                <div style="background:#0f141e; border:1px dashed #334155; border-radius:8px; padding:8px; margin-bottom:10px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:5px;">${methodsHtml}</div>
+                    ${collectorsHtml}
+                </div>
+                <h4 style="color:#34d399; font-size:11.5px; margin-bottom:6px;">التحصيلات (${incomeItems.length}):</h4>
+                ${inRows}
+                ${outRows}
+            `;
+        };
+
+        // ================= بطاقة مديونيات المذكرات (المحفظة السالبة) =================
+        window.openWalletDebtsModal = function() {
+            const debtors = window.allStudentsData
+                .filter(s => !s.is_suspended && (Number(s.wallet_balance) || 0) < 0)
+                .sort((a, b) => (Number(a.wallet_balance) || 0) - (Number(b.wallet_balance) || 0));
+
+            if (debtors.length === 0) {
+                Swal.fire('مديونيات المذكرات 📘', 'ممتاز! لا توجد أي مديونيات مذكرات مسجلة على الطلاب حالياً.', 'success');
+                return;
+            }
+
+            const totalDebt = debtors.reduce((acc, s) => acc + Math.abs(Number(s.wallet_balance) || 0), 0);
+
+            window._settleWalletDebt = async function(barcode) {
+                const s = window.allStudentsData.find(x => x.barcode === barcode);
+                if (!s) return;
+                const owed = Math.abs(Number(s.wallet_balance) || 0);
+                const { value: paidAmt } = await Swal.fire({
+                    title: `تسوية مديونية: ${s.student_name}`,
+                    html: `<p style="font-size:12px; color:#fbbf24; text-align:center; margin-bottom:8px;">المديونية الحالية: <b>${owed} ج</b></p><input id="wd-amt" type="number" class="swal2-input" value="${owed}" placeholder="المبلغ المسدد">`,
+                    showCancelButton: true, confirmButtonText: 'تسوية الآن ✅', cancelButtonText: 'إلغاء', confirmButtonColor: '#10b981',
+                    preConfirm: () => {
+                        const v = Number(document.getElementById('wd-amt').value);
+                        if (isNaN(v) || v <= 0) { Swal.showValidationMessage('أدخل مبلغاً صحيحاً'); return false; }
+                        return v;
+                    }
+                });
+                if (paidAmt) {
+                    const newBal = (Number(s.wallet_balance) || 0) + paidAmt;
+                    await updateDoc(doc(db, "centers", currentCenterId, "students", barcode), { wallet_balance: newBal });
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: `تم تسوية ${paidAmt} ج ✅`, timer: 1400, showConfirmButton: false });
+                    setTimeout(() => window.openWalletDebtsModal(), 400);
+                }
+            };
+
+            window._remindWalletDebt = function(barcode) {
+                const s = window.allStudentsData.find(x => x.barcode === barcode);
+                const ph = (s && (s.parent_phone || s.phone) || '').trim();
+                if (!ph) return Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'لا يوجد رقم مسجل لولي الأمر', timer: 1600, showConfirmButton: false });
+                const owed = Math.abs(Number(s.wallet_balance) || 0);
+                const tName = document.getElementById("teacherName")?.innerText || "إدارة السنتر";
+                const msg = `السيد ولي أمر الطالب/ة: *${s.student_name}*\nنود تذكير سيادتكم بوجود مبلغ متبقٍ لحساب المذكرات قدره *(${owed} ج.م)*.\n\nللتواصل: ${window.centerPhoneForWhatsApp}\n${tName}`;
+                window.open(`https://wa.me/2${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+            };
+
+            const html = `
+                <div style="text-align:right;">
+                    <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); padding:8px; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; font-size:11.5px;">
+                        <span>الطلاب المديونين: <b>${debtors.length}</b></span>
+                        <span>الإجمالي: <b style="color:#fbbf24;">${totalDebt.toLocaleString('en-US')} ج</b></span>
+                    </div>
+                    <div style="max-height:48vh; overflow-y:auto;">
+                        ${debtors.map(s => `
+                            <div style="background:#0f141e; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                <div>
+                                    <div style="color:#fff; font-size:12px; font-weight:900;">${s.student_name}</div>
+                                    <div style="color:#f87171; font-size:10.5px; font-weight:800;">${s.group_name || ''} • عليه ${Math.abs(Number(s.wallet_balance))} ج</div>
+                                </div>
+                                <div style="display:flex; gap:4px; flex-shrink:0;">
+                                    <button onclick="window._settleWalletDebt('${s.barcode}')" style="background:#10b981; color:#fff; border:none; padding:5px 8px; border-radius:6px; font-size:10px; font-weight:900; cursor:pointer;">تسوية</button>
+                                    <button onclick="window._remindWalletDebt('${s.barcode}')" style="background:#25D366; color:#fff; border:none; padding:5px 8px; border-radius:6px; font-size:10px; font-weight:900; cursor:pointer;"><i class="fa-brands fa-whatsapp"></i></button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            Swal.fire({ title: '📘 حساب المذكرات والمديونيات', html, showConfirmButton: false, showCloseButton: true });
+        };
+
+        // ================= التحصيل السريع بالكود أو كاميرا الـ QR =================
+        let finQrScanner = null;
+        let finScanLock = false;
+
+        async function stopFinCamera() {
+            if (finQrScanner) {
+                try {
+                    if (finQrScanner.isScanning) await finQrScanner.stop();
+                    await finQrScanner.clear();
+                } catch {}
+                finQrScanner = null;
+            }
+        }
+
+        async function startFinCamera() {
+            const stBox = document.getElementById('fpStatusMsg');
+            const readerBox = document.getElementById('finCamReaderBox');
+            if (!readerBox) return;
+            stBox.innerText = 'جاري تشغيل الكاميرا... ⏳';
+            await new Promise(r => setTimeout(r, 180));
+            if (typeof Html5Qrcode === 'undefined') { stBox.innerText = 'تعذر تحميل مكتبة الكاميرا.'; return; }
+            await stopFinCamera();
+            readerBox.innerHTML = '';
+
+            const opts = typeof Html5QrcodeSupportedFormats !== 'undefined'
+                ? { verbose: false, formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE, Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39] }
+                : { verbose: false };
+
+            finQrScanner = new Html5Qrcode("finCamReaderBox", opts);
+            const cfg = { fps: 12, qrbox: { width: 220, height: 170 } };
+            const onScan = (txt) => {
+                if (finScanLock) return;
+                const raw = String(txt || '').trim();
+                const m = raw.match(/[?&]code=([^&\s]+)/i);
+                const code = m ? m[1].trim() : (raw.replace(/[^0-9]/g, '').slice(0, 4) || raw);
+                if (code) handleFastPayStudentLookup(code);
+            };
+
+            let ok = false;
+            try { await finQrScanner.start({ facingMode: "environment" }, cfg, onScan, () => {}); ok = true; } catch {
+                try {
+                    const cams = await Html5Qrcode.getCameras();
+                    if (cams && cams.length) {
+                        const back = cams.find(c => /back|rear|environment|خلف/i.test(c.label || '')) || cams[cams.length - 1];
+                        await finQrScanner.start(back.id, cfg, onScan, () => {});
+                        ok = true;
+                    }
+                } catch {}
+            }
+            stBox.innerHTML = ok ? '<span style="color:#34d399;">الكاميرا جاهزة — امسح كارنيه الطالب</span>' : '<span style="color:#ef4444;">تعذر فتح الكاميرا! تحقق من الأذونات.</span>';
+        }
+
+        window.switchFastPayTab = async function(tab) {
+            document.getElementById('fpTabManual').classList.toggle('active', tab === 'manual');
+            document.getElementById('fpTabCamera').classList.toggle('active', tab === 'camera');
+            document.getElementById('fpManualPane').style.display = tab === 'manual' ? 'block' : 'none';
+            document.getElementById('fpCameraPane').style.display = tab === 'camera' ? 'block' : 'none';
+            if (tab === 'camera') await startFinCamera();
+            else { await stopFinCamera(); setTimeout(() => document.getElementById('fpCodeInput')?.focus(), 100); }
+        };
+
+        window.openFastPayScanner = function(tab = 'manual') {
+            finScanLock = false;
+            document.getElementById('fastPayOverlay').classList.add('show');
+            document.getElementById('fpStatusMsg').innerText = 'بانتظار إدخال الكود أو مسح الكارنيه...';
+            const inp = document.getElementById('fpCodeInput');
+            if (inp) inp.value = '';
+            window.switchFastPayTab(tab);
+        };
+
+        window.closeFastPayScanner = async function() {
+            await stopFinCamera();
+            document.getElementById('fastPayOverlay').classList.remove('show');
+        };
+
+        window.checkFastPayCode = function(inp) {
+            inp.value = inp.value.replace(/[^0-9]/g, '');
+            if (inp.value.length === 4) {
+                const code = inp.value;
+                inp.value = '';
+                handleFastPayStudentLookup(code);
+            }
+        };
+
+        async function handleFastPayStudentLookup(code) {
+            const stu = window.allStudentsData.find(s => s.barcode === code);
+            const stBox = document.getElementById('fpStatusMsg');
+            if (!stu) {
+                if (stBox) stBox.innerHTML = `<span style="color:#ef4444;">❌ كود (${code}) غير مسجل بالمنظومة!</span>`;
+                return;
+            }
+            finScanLock = true;
+            await window.closeFastPayScanner();
+            const curMonth = document.getElementById('monthSelector').value;
+            const curSt = window.getStudentMonthStatus(stu, curMonth);
+            window.fastUpdatePay(stu.barcode, curSt === 'partial' ? 'complete' : 'paid');
+        }
+
+        // ================= رسم بياني لتطور الأرباح لآخر 6 شهور (Inline SVG) =================
+        window.openSixMonthChartModal = function() {
+            const now = new Date();
+            const months = [];
+            const shortAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+                const s = computeMonthSummary(key);
+                months.push({ key, label: shortAr[d.getMonth()], ...s });
+            }
+
+            const maxVal = Math.max(100, ...months.map(m => Math.max(m.revenue, m.expenses)));
+            const w = 360, h = 165, padL = 14, padR = 14, padTop = 24, padBot = 28;
+            const usableW = w - padL - padR;
+            const usableH = h - padTop - padBot;
+            const colW = usableW / months.length;
+
+            let barsSvg = '';
+            months.forEach((m, idx) => {
+                const cx = padL + idx * colW + colW / 2;
+                const revH = (m.revenue / maxVal) * usableH;
+                const expH = (m.expenses / maxVal) * usableH;
+                const revY = padTop + usableH - revH;
+                const expY = padTop + usableH - expH;
+                barsSvg += `
+                    <rect x="${(cx - 15).toFixed(1)}" y="${revY.toFixed(1)}" width="13" height="${Math.max(2, revH).toFixed(1)}" rx="3" fill="#10b981"></rect>
+                    <rect x="${(cx + 2).toFixed(1)}" y="${expY.toFixed(1)}" width="13" height="${Math.max(2, expH).toFixed(1)}" rx="3" fill="#ef4444"></rect>
+                    <text x="${cx.toFixed(1)}" y="${(h - 9).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="800">${m.label}</text>
+                    <text x="${(cx - 8).toFixed(1)}" y="${Math.max(12, revY - 5).toFixed(1)}" text-anchor="middle" fill="#34d399" font-size="8" font-weight="800">${m.revenue > 0 ? m.revenue : ''}</text>
+                `;
+            });
+
+            const rowsHtml = months.slice().reverse().map(m => `
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#0f141e; border:1px solid #334155; padding:6px 9px; border-radius:7px; margin-bottom:4px; font-size:10.5px;">
+                    <strong style="color:#fff;">${window.formatMonthKeyAr(m.key)}</strong>
+                    <span>إيراد: <b style="color:#34d399;">${m.revenue.toLocaleString('en-US')}</b> • مصروف: <b style="color:#f87171;">${m.expenses.toLocaleString('en-US')}</b> • صافي: <b style="color:#60a5fa;">${m.net.toLocaleString('en-US')}</b></span>
+                </div>
+            `).join('');
+
+            Swal.fire({
+                title: '📊 تطور الإيرادات والمصروفات (آخر 6 شهور)',
+                html: `
+                    <div style="text-align:right;">
+                        <div style="display:flex; justify-content:center; gap:14px; font-size:10px; font-weight:800; margin-bottom:6px;">
+                            <span style="color:#34d399;">■ الإيرادات</span>
+                            <span style="color:#f87171;">■ المصروفات</span>
+                        </div>
+                        <div style="background:#0f141e; border:1px solid #334155; border-radius:10px; padding:6px; margin-bottom:10px;">
+                            <svg viewBox="0 0 ${w} ${h}" width="100%" height="165" style="display:block; direction:ltr;">
+                                <line x1="${padL}" y1="${h - padBot}" x2="${w - padR}" y2="${h - padBot}" stroke="#334155" stroke-width="1"></line>
+                                ${barsSvg}
+                            </svg>
+                        </div>
+                        <div style="max-height:30vh; overflow-y:auto;">${rowsHtml}</div>
+                    </div>
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#8b5cf6'
+            });
+        };
+
+        // ================= تطوير المصروفات (تصنيفات + تاريخ + تعديل + حذف) =================
+        window.addExpense = async function(editExpId = null) {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            const existing = editExpId ? window.monthlyExpenses.find(e => e.id === editExpId) : null;
+            const catOpts = EXPENSE_CATEGORIES.map(c => `<option value="${c}" ${(existing && existing.category === c) ? 'selected' : ''}>${c}</option>`).join('');
+            const defaultIso = existing ? (existing.iso_date || (existing.date ? getLocalIsoDate(new Date(existing.date)) : getLocalIsoDate())) : getLocalIsoDate();
+
+            const { value: f } = await Swal.fire({
+                title: existing ? '✏️ تعديل مصروف' : '➖ تسجيل مصروف جديد',
+                html: `
+                    <div class="swal-form-group"><label>التصنيف:</label><select id="exp-cat" class="swal2-select" style="margin:0 !important;">${catOpts}</select></div>
+                    <div class="swal-form-group"><label>الوصف:</label><input id="exp-desc" class="swal2-input" value="${existing ? existing.desc : ''}" placeholder="مثال: طباعة ملازم الوحدة الثانية..." style="margin:0 !important;"></div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <div class="swal-form-group"><label>المبلغ (ج.م):</label><input id="exp-amount" type="number" class="swal2-input" value="${existing ? existing.amount : ''}" placeholder="0" style="margin:0 !important;"></div>
+                        <div class="swal-form-group"><label>التاريخ:</label><input id="exp-date" type="date" class="swal2-input" value="${defaultIso}" style="margin:0 !important;"></div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: existing ? 'حفظ التعديل' : 'تسجيل المصروف',
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#10b981',
+                preConfirm: () => {
+                    const desc = document.getElementById('exp-desc').value.trim();
+                    const amount = parseFloat(document.getElementById('exp-amount').value);
+                    const category = document.getElementById('exp-cat').value;
+                    const iso_date = document.getElementById('exp-date').value || getLocalIsoDate();
+                    if(!desc || isNaN(amount) || amount <= 0) { Swal.showValidationMessage('أكمل الوصف والمبلغ بشكل صحيح'); return false; }
+                    const [yy, mm] = iso_date.split('-').map(Number);
+                    const targetMonth = `${yy}-${mm}`;
+                    return { desc, amount, category, iso_date, month: existing ? existing.month : (targetMonth || selectedMonth) };
+                }
+            });
+            if (f) {
+                if (existing) {
+                    await updateDoc(doc(db, "centers", currentCenterId, "expenses", existing.id), { ...f, updated_at: new Date().toISOString() });
+                    Swal.fire({toast:true, position:'top', icon:'success', title:'تم تعديل المصروف ✅', showConfirmButton:false, timer:1400});
+                } else {
+                    await setDoc(doc(db, "centers", currentCenterId, "expenses", "exp_" + Date.now()), { ...f, date: new Date().toISOString() });
+                    Swal.fire({toast:true, position:'top', icon:'success', title:'تم تسجيل المصروف ✅', showConfirmButton:false, timer:1400});
+                }
+            }
+        };
+
+        window.viewExpensesDetails = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            const padded = getPaddedMonthKey(selectedMonth);
+            let monthExps = window.monthlyExpenses.filter(e => e.month === selectedMonth || e.month === padded);
+            if(monthExps.length === 0) {
+                Swal.fire({
+                    title: 'المصروفات', text: 'لا توجد مصروفات مسجلة لهذا الشهر.', icon: 'info',
+                    showCancelButton: true, confirmButtonText: '+ تسجيل مصروف الآن', cancelButtonText: 'إغلاق', confirmButtonColor: '#d97706'
+                }).then(r => { if (r.isConfirmed) window.addExpense(); });
+                return;
+            }
+
+            // تجميع حسب التصنيف
+            const byCat = {};
+            monthExps.forEach(e => { const c = e.category || 'أخرى'; byCat[c] = (byCat[c] || 0) + (parseFloat(e.amount) || 0); });
+            const catChips = Object.entries(byCat).map(([c, v]) => `<span style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#fca5a5; padding:2px 7px; border-radius:6px; font-size:9.5px; font-weight:800;">${c}: ${v.toLocaleString('en-US')} ج</span>`).join('');
+
+            let html = `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;">${catChips}</div>`;
+            html += '<div style="max-height:46vh; overflow-y:auto; text-align:right;">';
+            monthExps.sort((a, b) => String(b.iso_date || b.date || '').localeCompare(String(a.iso_date || a.date || ''))).forEach(e => {
+                const dt = e.iso_date || (e.date ? new Date(e.date).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '');
+                html += `
+                    <div style="background:#0f141e; padding:9px 10px; border-radius:8px; border:1px solid var(--border); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <div>
+                            <strong style="color:#fff; font-size:12px;">${e.desc}</strong>
+                            <div style="font-size:9.5px; color:#94a3b8; margin-top:2px;">${e.category || 'أخرى'}${dt ? ' • 📅 ' + dt : ''}</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:7px; flex-shrink:0;">
+                            <span style="color:var(--btn-red); font-weight:900; font-size:12px;">${parseFloat(e.amount).toLocaleString('en-US')} ج</span>
+                            <button onclick="Swal.close(); setTimeout(() => addExpense('${e.id}'), 150);" style="background:rgba(59,130,246,0.16); border:none; color:#60a5fa; width:26px; height:26px; border-radius:6px; cursor:pointer;"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteExpenseRecord('${e.id}')" style="background:rgba(239,68,68,0.16); border:none; color:#f87171; width:26px; height:26px; border-radius:6px; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+            });
+            html += '</div>';
+            Swal.fire({ title: `💸 تفاصيل المصروفات (${monthExps.length})`, html: html, showConfirmButton: true, confirmButtonText: '+ إضافة مصروف', showCancelButton: true, cancelButtonText: 'إغلاق', confirmButtonColor: '#d97706' }).then(r => {
+                if (r.isConfirmed) window.addExpense();
+            });
+        };
+
+        window.deleteExpenseRecord = async function(expId) {
+            Swal.fire({title: 'تأكيد حذف المصروف؟', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'حذف', cancelButtonText: 'إلغاء'}).then(async (r) => {
+                if(r.isConfirmed) {
+                    await deleteDoc(doc(db, "centers", currentCenterId, "expenses", expId));
+                    Swal.fire({toast:true, position:'top', icon:'success', title:'تم الحذف', showConfirmButton:false, timer:1000});
+                    setTimeout(() => window.viewExpensesDetails(), 600);
+                }
+            });
+        };
+
+        // ================= باقي النوافذ التفصيلية (السجل الدائم / الإيصال / المجموعات / الإيرادات / الزكاة) =================
+        window.openStudentPaymentHistory = function(barcode) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if (!s) return;
+
+            const mergedMonths = {};
+            if (s.payments && typeof s.payments === 'object') {
+                Object.keys(s.payments).forEach(mk => {
+                    mergedMonths[mk] = { status: s.payments[mk], amount: parseFloat(s.sub_val) || 0, date_str: 'مسجل سابقاً', time_str: '', by: '-', note: '' };
+                });
+            }
+            if (s.payments_history && typeof s.payments_history === 'object') {
+                Object.keys(s.payments_history).forEach(mk => {
+                    mergedMonths[mk] = { ...(mergedMonths[mk] || {}), ...s.payments_history[mk] };
+                });
+            }
+
+            const sortedKeys = Object.keys(mergedMonths)
+                .filter(mk => ['paid', 'partial', 'exempt'].includes(mergedMonths[mk].status))
+                .sort((a, b) => {
+                    const [ya, ma] = a.split('-').map(Number);
+                    const [yb, mb] = b.split('-').map(Number);
+                    return (yb * 100 + mb) - (ya * 100 + ma);
+                });
+
+            let totalPaidYear = 0;
+            let rowsHtml = '';
+            sortedKeys.forEach(mk => {
+                const rec = mergedMonths[mk];
+                const mLabel = rec.month_label || window.formatMonthKeyAr(mk);
+                if (rec.status === 'paid' || rec.status === 'partial') {
+                    const amt = (rec.amount !== undefined && !isNaN(parseFloat(rec.amount))) ? parseFloat(rec.amount) : (parseFloat(s.sub_val) || 0);
+                    totalPaidYear += amt;
+                    const isPart = rec.status === 'partial';
+                    rowsHtml += `
+                        <div style="background:${isPart ? 'rgba(234,88,12,0.08)' : 'rgba(16,185,129,0.07)'}; border:1px solid ${isPart ? 'rgba(234,88,12,0.35)' : 'rgba(16,185,129,0.3)'}; border-radius:8px; padding:9px; margin-bottom:7px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                <strong style="color:#fff; font-size:12px;">📅 ${mLabel}</strong>
+                                <span style="color:${isPart ? '#fb923c' : 'var(--btn-green)'}; font-weight:900; font-size:11.5px;">${isPart ? `🟠 جزئي: ${amt} ج (باقي ${rec.remaining || 0} ج)` : `✅ ${amt.toLocaleString('en-US')} ج`}</span>
+                            </div>
+                            <div style="font-size:10px; color:#cbd5e1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                                <span>🕒 ${rec.date_str || '-'}${rec.method ? ' • ' + rec.method : ''}</span>
+                                <button class="btn-mini-receipt" onclick="sendPaymentReceipt('${s.barcode}', '${mk}')"><i class="fa-brands fa-whatsapp"></i> إيصال</button>
+                            </div>
+                            ${rec.note ? `<div style="font-size:10px; color:var(--btn-gold); margin-top:3px;">📝 ${rec.note}</div>` : ''}
+                            ${rec.by && rec.by !== '-' ? `<div style="font-size:9px; color:var(--text-muted); margin-top:2px;">المستلم: ${rec.by}</div>` : ''}
+                        </div>`;
+                } else if (rec.status === 'exempt') {
+                    rowsHtml += `
+                        <div style="background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:9px; margin-bottom:7px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                                <strong style="color:#fff; font-size:12px;">📅 ${mLabel}</strong>
+                                <span style="color:var(--btn-gold); font-weight:900; font-size:11px;">🟡 معفى</span>
+                            </div>
+                            <div style="font-size:10px; color:#cbd5e1;">السبب: ${rec.reason || s.exemption_reason || 'غير محدد'}</div>
+                        </div>`;
+                }
+            });
+
+            Swal.fire({
+                title: `📜 سجل مدفوعات: ${s.student_name}`,
+                html: `
+                    <div style="text-align:right;">
+                        <div style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); padding:8px 10px; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; font-size:11px;">
+                            <span>عدد الشهور: <strong style="color:#fff;">${sortedKeys.length}</strong></span>
+                            <span>إجمالي المدفوع: <strong style="color:var(--btn-green);">${totalPaidYear.toLocaleString('en-US')} ج</strong></span>
+                        </div>
+                        <div style="max-height:48vh; overflow-y:auto;">${rowsHtml || '<div style="text-align:center; color:gray; padding:18px;">لا توجد مدفوعات مسجلة بعد.</div>'}</div>
+                    </div>
+                `,
+                showConfirmButton: false, showCloseButton: true
+            });
+        };
+
+        window.sendPaymentReceipt = function(barcode, monthKey) {
+            const s = window.allStudentsData.find(x => x.barcode === barcode);
+            if (!s) return;
+            const phone = (s.parent_phone || s.phone || '').trim();
+            if (!phone) return Swal.fire({ toast:true, position:'top', icon:'warning', title:'لا يوجد رقم ولي أمر مسجل!', showConfirmButton:false, timer:2000 });
+            const st = window.getStudentMonthStatus(s, monthKey);
+            const rec = window.getStudentMonthRecord(s, monthKey);
+            const mLabel = (rec && rec.month_label) || window.formatMonthKeyAr(monthKey);
+            const amt = window.getStudentPaidAmount(s, monthKey);
+            const rem = window.getStudentRemainingAmount(s, monthKey);
+            const dt = rec && rec.date_str ? `${rec.date_str}${rec.time_str ? ' - ' + rec.time_str : ''}` : new Date().toLocaleDateString('ar-EG');
+            const teacherName = document.getElementById("teacherName")?.innerText || "إدارة السنتر";
+
+            let msg = `✅ *إيصال سداد اشتراك*\n\nالسيد ولي أمر الطالب/ة: *${s.student_name}*\nعن شهر: *(${mLabel})*\n💰 المبلغ المدفوع: *${amt} ج.م*`;
+            if (st === 'partial' && rem > 0) msg += `\n🟠 حالة الدفع: *دفع جزئي* (المتبقي: *${rem} ج.م*)`;
+            if (rec && rec.method) msg += `\n💳 طريقة الدفع: ${rec.method}`;
+            msg += `\n📅 تاريخ السداد: ${dt}`;
+            if (rec && rec.note) msg += `\n📝 ملاحظة: ${rec.note}`;
+            msg += `\n\nشكراً لثقتكم 🌟\n${teacherName}\nللتواصل: ${window.centerPhoneForWhatsApp}`;
+            window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        window.openGroupsCollectionReport = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            const monthLabel = document.getElementById("monthSelector").options[document.getElementById("monthSelector").selectedIndex]?.text || selectedMonth;
+
+            let html = `<div style="max-height:55vh; overflow-y:auto; text-align:right;">`;
+            if (window.allGroupsData.length === 0) {
+                html += `<div style="text-align:center; color:gray; padding:15px;">لا توجد مجموعات مسجلة.</div>`;
+            } else {
+                window.allGroupsData.forEach(g => {
+                    const gStudents = window.allStudentsData.filter(s => !s.is_suspended && s.group_id === g.id);
+                    let paidCnt = 0, partCnt = 0, unpaidCnt = 0, exemptCnt = 0, collected = 0, target = 0, rem = 0;
+                    gStudents.forEach(s => {
+                        const st = window.getStudentMonthStatus(s, selectedMonth);
+                        const sub = parseFloat(s.sub_val) || 0;
+                        if (st === 'exempt') { exemptCnt++; return; }
+                        target += sub;
+                        if (st === 'paid') { paidCnt++; collected += window.getStudentPaidAmount(s, selectedMonth); }
+                        else if (st === 'partial') { partCnt++; collected += window.getStudentPaidAmount(s, selectedMonth); rem += window.getStudentRemainingAmount(s, selectedMonth); }
+                        else { unpaidCnt++; rem += sub; }
+                    });
+                    const pct = target > 0 ? Math.min(100, Math.round((collected / target) * 100)) : 0;
+
+                    html += `
+                        <div style="background:#0f141e; border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                                <strong style="color:#fff; font-size:12px;">📚 ${g.group_name || g.name}</strong>
+                                <span style="color:var(--btn-green); font-weight:900; font-size:11px;">${pct}%</span>
+                            </div>
+                            <div style="width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:6px; overflow:hidden; margin-bottom:6px;">
+                                <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, #34d399, #10b981);"></div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:9.5px; color:#cbd5e1; margin-bottom:4px; flex-wrap:wrap; gap:4px;">
+                                <span>✅ خالص: <b style="color:#34d399;">${paidCnt}</b></span>
+                                <span>🟠 جزئي: <b style="color:#fb923c;">${partCnt}</b></span>
+                                <span>❌ متأخر: <b style="color:#f87171;">${unpaidCnt}</b></span>
+                                <span>🟡 معفى: <b style="color:var(--btn-gold);">${exemptCnt}</b></span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:10px; border-top:1px dashed var(--border); padding-top:4px;">
+                                <span>المُحصل: <b style="color:#34d399;">${collected.toLocaleString('en-US')} ج</b></span>
+                                <span>المتبقي: <b style="color:#f87171;">${rem.toLocaleString('en-US')} ج</b></span>
+                            </div>
+                        </div>`;
+                });
+            }
+            html += `</div>`;
+            Swal.fire({ title: `📊 تحصيل المجموعات (${monthLabel})`, html, showConfirmButton: false, showCloseButton: true });
+        };
+
+        window.viewRevenuesDetails = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            let paidStudents = window.allStudentsData.filter(s => !s.is_suspended && ['paid', 'partial'].includes(window.getStudentMonthStatus(s, selectedMonth)));
+            let html = '<div style="max-height:50vh; overflow-y:auto; text-align:right;">';
+            if(paidStudents.length === 0) {
+                html += '<div style="text-align:center; color:gray; font-size:12px;">لا يوجد طلاب دفعوا حتى الآن في هذا الشهر.</div>';
+            } else {
+                paidStudents.forEach(s => {
+                    const st = window.getStudentMonthStatus(s, selectedMonth);
+                    const rec = window.getStudentMonthRecord(s, selectedMonth);
+                    const amt = window.getStudentPaidAmount(s, selectedMonth);
+                    const dt = rec && rec.date_str ? rec.date_str : '';
+                    html += `<div style="background:#0f141e; padding:8px; border-radius:7px; border:1px solid ${st==='partial'?'rgba(234,88,12,0.4)':'rgba(16,185,129,0.3)'}; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="color:#fff; font-size:11.5px; font-weight:bold;">${s.student_name} ${st==='partial'?'<span style="color:#fb923c; font-size:9px;">(جزئي)</span>':''}</div>
+                            ${dt ? `<div style="color:var(--text-muted); font-size:9.5px;">📅 ${dt}${rec?.method ? ' • ' + rec.method : ''}</div>` : ''}
+                        </div>
+                        <span style="color:var(--btn-green); font-weight:900; font-size:11.5px;">${amt.toLocaleString('en-US')} ج</span>
+                    </div>`;
+                });
+            }
+            html += '</div>';
+            Swal.fire({ title: `تفاصيل الإيرادات (${paidStudents.length})`, html, showConfirmButton: false, showCloseButton: true });
+        };
+
+        window.viewTargetDetails = function() {
+            const cur = computeMonthSummary(document.getElementById("monthSelector").value);
+            Swal.fire({
+                title: 'المستهدف الشهري',
+                html: `<div style="text-align:center; padding:8px; line-height:1.9;">
+                    <div>الطلاب الخاضعون للاشتراك: <b style="color:#c084fc;">${cur.payableCount}</b> (معفى: ${cur.exemptCount})</div>
+                    <div>إجمالي المستهدف: <b style="color:#fff;">${cur.target.toLocaleString('en-US')} ج</b></div>
+                    <div>المُحصل الفعلي: <b style="color:#34d399;">${cur.revenue.toLocaleString('en-US')} ج</b></div>
+                    <div>المتبقي غير المحصّل: <b style="color:#f87171;">${cur.remaining.toLocaleString('en-US')} ج</b></div>
+                </div>`,
+                confirmButtonText: 'حسناً', confirmButtonColor: '#8b5cf6'
+            });
+        };
+
+        window.viewArpuDetails = function() {
+            Swal.fire({
+                title: 'متوسط العائد للطالب',
+                html: '<div style="font-size:12px; color:#fff; font-weight:bold; line-height:1.7; text-align:center;">يُحسب بقسمة:<br><span style="color:#5eead4; font-size:13px;">الإيرادات المحصلة ÷ عدد الطلاب الخاضعين للاشتراك</span></div>',
+                icon: 'info', confirmButtonColor: '#14b8a6'
+            });
+        };
+
+        window.viewZakatDetails = function() {
+            const cur = computeMonthSummary(document.getElementById("monthSelector").value);
+            Swal.fire({
+                title: 'حق الله (2.5% صدقات)',
+                html: `<div style="text-align:center; line-height:1.8;">بناءً على إيرادات الشهر (<b>${cur.revenue.toLocaleString('en-US')} ج</b>):<br><span style="font-size:20px; color:#fbbf24; font-weight:900;">${cur.zakat.toLocaleString('en-US')} ج.م</span></div>`,
+                confirmButtonText: 'بارك الله في رزقك', confirmButtonColor: '#f59e0b'
+            });
+        };
+
+        window.resetMonthlyFinancials = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            const currentMonthKey = `${new Date().getFullYear()}-${new Date().getMonth() + 1}`;
+            Swal.fire({
+                title: 'تصفير الشهر المحدد؟', html: 'سيتم إعادة طلاب هذا الشهر فقط لحالة <b>"لم يدفع"</b> مع الحفاظ على أرشيف الشهور السابقة.', icon: 'warning', showCancelButton: true, confirmButtonText: 'تصفير', cancelButtonText: 'إلغاء', confirmButtonColor: '#ef4444'
+            }).then(async (result) => {
+                if(result.isConfirmed) {
+                    Swal.fire({title: 'جاري التصفير...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+                    let promises = [];
+                    window.allStudentsData.forEach(s => {
+                        let mStatus = window.getStudentMonthStatus(s, selectedMonth);
+                        if(!s.is_suspended && (mStatus === 'paid' || mStatus === 'partial')) {
+                            let updateObj = {
+                                [`payments.${selectedMonth}`]: 'unpaid',
+                                [`payments_history.${selectedMonth}`]: { status: 'unpaid', amount: 0, remaining: parseFloat(s.sub_val) || 0, reset_at: new Date().toISOString(), transactions: [] }
+                            };
+                            if (selectedMonth === currentMonthKey) updateObj.payment_status = 'unpaid';
+                            promises.push(updateDoc(doc(db, "centers", currentCenterId, "students", s.barcode), updateObj));
+                        }
+                    });
+                    await Promise.all(promises);
+                    Swal.fire('تم!', 'جاهز للشهر الجديد.', 'success');
+                }
+            });
+        };
+
+        window.openGhostRadar = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            let ghosts = window.allStudentsData.filter(s => !s.is_suspended && ['unpaid', 'partial'].includes(window.getStudentMonthStatus(s, selectedMonth)) && (s.absence_count || 0) >= 3);
+            if(ghosts.length === 0) return Swal.fire('رادار الأشباح 👻', 'لا يوجد طلاب متأخرين عن الدفع ومتغيبين بكثرة.', 'success');
+
+            let html = '<div style="max-height:50vh; overflow-y:auto; text-align:right;">';
+            ghosts.forEach(s => {
+                const ph = (s.parent_phone || s.phone || '').trim();
+                const safeName = String(s.student_name || '').replace(/'/g, "\\'");
+                const rem = window.getStudentRemainingAmount(s, selectedMonth);
+                html += `<div style="background:#0f141e; padding:9px; border-radius:8px; border:1px solid rgba(239,68,68,0.3); margin-bottom:7px; display:flex; justify-content:space-between; align-items:center;"><div><strong style="color:#fff; font-size:11.5px;"><i class="fa-solid fa-ghost" style="color:var(--btn-purple);"></i> ${s.student_name}</strong><div style="font-size:9.5px; color:var(--btn-red); margin-top:3px; font-weight:bold;">الغياب: ${s.absence_count} حصص • متبقي: ${rem} ج</div></div><button onclick="window.openWhatsAppReminder('${ph}', '${safeName}', ${rem})" style="background:var(--btn-green); border:none; color:white; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:10px; font-weight:bold;"><i class="fa-brands fa-whatsapp"></i> إنذار</button></div>`;
+            });
+            html += '</div>';
+            Swal.fire({ title: `رادار صيد الأشباح (${ghosts.length}) 👻`, html, showConfirmButton: false, showCloseButton: true });
+        };
+
+        window.openLateStudentsFollowup = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            let lateStudents = window.allStudentsData.filter(s => !s.is_suspended && ['unpaid', 'partial'].includes(window.getStudentMonthStatus(s, selectedMonth)));
+            if(lateStudents.length === 0) return Swal.fire('ممتاز!', 'لا يوجد متأخرين أو دفعات جزئية متبقية.', 'success');
+
+            let phonesList = lateStudents.map(s => s.parent_phone || s.phone).filter(p => p && p.trim()).join('\n');
+            let html = '<div style="max-height:52vh; overflow-y:auto; text-align:right;">';
+            html += `<div style="background:#0f141e; border:1px solid var(--btn-red); padding:9px; border-radius:8px; margin-bottom:12px;"><h4 style="color:var(--btn-red); font-size:11px; text-align:center; margin-bottom:6px;">أرقام أولياء الأمور (${lateStudents.length} طالب)</h4><textarea style="width:100%; height:40px; font-size:10px; direction:ltr; text-align:left; background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:6px; padding:5px; resize:none;" readonly id="latePhonesArea">${phonesList}</textarea><button onclick="navigator.clipboard.writeText(document.getElementById('latePhonesArea').value); Swal.fire({toast:true, position:'top', icon:'success', title:'تم النسخ!', showConfirmButton:false, timer:1200});" style="width:100%; background:var(--btn-red); color:white; border:none; padding:6px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:5px; font-size:11px;">نسخ الأرقام</button></div>`;
+            lateStudents.forEach(s => {
+                const ph = (s.parent_phone || s.phone || '').trim();
+                const safeName = String(s.student_name || '').replace(/'/g, "\\'");
+                const st = window.getStudentMonthStatus(s, selectedMonth);
+                const rem = window.getStudentRemainingAmount(s, selectedMonth);
+                html += `<div style="background:#0f141e; padding:8px; border-radius:8px; border:1px solid var(--border); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:6px;"><div><div style="color:white; font-size:11.5px; font-weight:bold;">${s.student_name}</div><div style="font-size:9.5px; color:${st==='partial'?'#fb923c':'#fca5a5'};">${st==='partial' ? `دفع جزئي — باقي ${rem} ج` : `لم يسدد (${rem} ج)`}</div></div><button onclick="window.openWhatsAppReminder('${ph}', '${safeName}', ${rem}, '${st}')" style="background:#25D366; color:white; border:none; padding:6px 10px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer; flex-shrink:0;"><i class="fa-brands fa-whatsapp"></i> تذكير</button></div>`;
+            });
+            html += '</div>';
+            Swal.fire({ title: 'المتابعة والتحصيل 🔴', html, showConfirmButton: false, showCloseButton: true });
+        };
+
+        window.openWhatsAppReminder = function(phone, name, remAmt = 0, st = 'unpaid') {
+            const cleanPhone = String(phone || '').trim();
+            if (!cleanPhone || cleanPhone === 'undefined' || cleanPhone === 'null') {
+                return Swal.fire({ toast:true, position:'top', icon: 'warning', title: 'لا يوجد رقم مسجل لهذا الطالب!', showConfirmButton: false, timer: 2000 });
+            }
+            const m = document.getElementById("monthSelector").options[document.getElementById("monthSelector").selectedIndex].text;
+            const body = st === 'partial'
+                ? `يرجى التذكير بتكملة باقي اشتراك شهر (${m}) للطالب/ة: *${name}* وقدره *(${remAmt} ج.م)*.`
+                : `يرجى العلم بأنه لم يتم سداد الاشتراك الشهري للطالب/ة: *${name}* عن شهر (${m})${remAmt ? ` وقدره *(${remAmt} ج.م)*` : ''}.`;
+            let msg = encodeURIComponent(`السيد ولي الأمر المحترم،\n${body}\nللتواصل: ${window.centerPhoneForWhatsApp}`);
+            window.open(`https://wa.me/2${cleanPhone}?text=${msg}`, '_blank');
+        };
+
+        window.withdrawIdealStudent = async function() {
+            const { value: amount } = await Swal.fire({ title: '🏆 حافز الطالب المثالي', input: 'number', inputPlaceholder: 'قيمة الجائزة (ج.م)...', showCancelButton: true, confirmButtonText: 'تسجيل', cancelButtonText: 'إلغاء', confirmButtonColor: '#be185d' });
+            if(amount && Number(amount) > 0) {
+                await setDoc(doc(db, "centers", currentCenterId, "expenses", "exp_" + Date.now()), {
+                    desc: "🏆 حافز الطالب المثالي", category: "حوافز وجوائز", amount: parseFloat(amount),
+                    month: document.getElementById("monthSelector").value, iso_date: getLocalIsoDate(), date: new Date().toISOString()
+                });
+                Swal.fire('تم!', 'تم التسجيل في المصروفات بنجاح.', 'success');
+            }
+        };
+
+        window.exportFinancialExcel = function() {
+            const selectedMonth = document.getElementById("monthSelector").value;
+            const grp = document.getElementById("payGroupFilter")?.value || '';
+            const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            let csvContent = '\uFEFF' + "الكود,الاسم,المجموعة,الاشتراك الأساسي,المدفوع فعلياً,المتبقي,الحالة,طريقة الدفع,تاريخ الدفع,ملاحظات\n";
+            window.allStudentsData.filter(s => !s.is_suspended && (!grp || s.group_id === grp)).forEach(s => {
+                let mStatus = window.getStudentMonthStatus(s, selectedMonth);
+                let rec = window.getStudentMonthRecord(s, selectedMonth);
+                let status = mStatus === 'paid' ? 'خالص' : (mStatus === 'partial' ? 'دفع جزئي' : (mStatus === 'exempt' ? 'معفى' : 'لم يدفع'));
+                let paidAmt = window.getStudentPaidAmount(s, selectedMonth);
+                let remAmt = window.getStudentRemainingAmount(s, selectedMonth);
+                let method = rec?.method || '-';
+                let paidDate = rec && rec.date_str ? `${rec.date_str}${rec.time_str ? ' ' + rec.time_str : ''}` : '-';
+                let note = mStatus === 'exempt' ? ((rec && rec.reason) || s.exemption_reason || '') : ((rec && rec.note) || '');
+                csvContent += [s.barcode, s.student_name, s.group_name || 'بدون', s.sub_val || 0, paidAmt, remAmt, status, method, paidDate, note].map(escCsv).join(',') + "\n";
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `مالية_${document.getElementById("monthSelector").options[document.getElementById("monthSelector").selectedIndex].text}.csv`;
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+
+        // ================= كشف الحساب القابل للفلترة بالمجموعة + طباعة A4 أبيض وأسود =================
+        window.printFinancialStatement = function() {
+            const curGrp = document.getElementById("payGroupFilter")?.value || '';
+            const gOpts = '<option value="">كل المجموعات (السنتر بالكامل)</option>' + window.allGroupsData.map(g => `<option value="${g.id}" ${g.id === curGrp ? 'selected' : ''}>${g.group_name || g.name}</option>`).join('');
+
+            Swal.fire({
+                title: '🖨️ كشف الحساب المالي',
+                html: `
+                    <div style="text-align:right;">
+                        <select id="stmtGroupSelect" class="form-input" style="margin-bottom:10px;" onchange="window.renderStatementPreview()">${gOpts}</select>
+                        <div id="stmtPreviewContainer"></div>
+                    </div>
+                `,
+                width: '95%',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-solid fa-print"></i> طباعة أبيض وأسود A4',
+                cancelButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                showCloseButton: true,
+                didOpen: () => window.renderStatementPreview()
+            }).then((result) => {
+                if (result.isConfirmed && window._lastStatementPrintHtml) {
+                    const printArea = document.getElementById("printSection");
+                    printArea.innerHTML = window._lastStatementPrintHtml;
+                    printArea.style.display = 'block';
+                    setTimeout(() => {
+                        window.print();
+                        setTimeout(() => { printArea.style.display = 'none'; printArea.innerHTML = ''; }, 800);
+                    }, 250);
+                }
+            });
+        };
+
+        window.renderStatementPreview = function() {
+            const monthSelect = document.getElementById("monthSelector");
+            const selectedMonth = monthSelect.value;
+            const selectedMonthStr = monthSelect.options[monthSelect.selectedIndex].text;
+            const grpId = document.getElementById("stmtGroupSelect")?.value || '';
+            const grpObj = window.allGroupsData.find(g => g.id === grpId);
+            const grpLabel = grpObj ? (grpObj.group_name || grpObj.name) : 'جميع المجموعات';
+
+            const scopeStudents = window.allStudentsData.filter(s => !s.is_suspended && (!grpId || s.group_id === grpId));
+            let paidStudents = [], partialStudents = [], unpaidStudents = [];
+            let totalExpected = 0, totalCollected = 0, totalRemaining = 0;
+
+            scopeStudents.forEach(s => {
+                const st = window.getStudentMonthStatus(s, selectedMonth);
+                const sub = parseFloat(s.sub_val) || 0;
+                if (st === 'exempt') return;
+                totalExpected += sub;
+                if (st === 'paid') { paidStudents.push(s); totalCollected += window.getStudentPaidAmount(s, selectedMonth); }
+                else if (st === 'partial') { partialStudents.push(s); totalCollected += window.getStudentPaidAmount(s, selectedMonth); totalRemaining += window.getStudentRemainingAmount(s, selectedMonth); }
+                else { unpaidStudents.push(s); totalRemaining += sub; }
+            });
+
+            const paidRows = paidStudents.map((s, i) => {
+                const rec = window.getStudentMonthRecord(s, selectedMonth);
+                return `<tr><td>${i+1}</td><td class="p-name">${s.student_name}</td><td>${s.group_name || '-'}</td><td>${window.getStudentPaidAmount(s, selectedMonth)} ج</td><td>${rec?.date_str || '-'}</td></tr>`;
+            }).join('');
+
+            const partialRows = partialStudents.map((s, i) => `<tr><td>${i+1}</td><td class="p-name">${s.student_name}</td><td>${s.group_name || '-'}</td><td>${window.getStudentPaidAmount(s, selectedMonth)} ج</td><td>${window.getStudentRemainingAmount(s, selectedMonth)} ج</td></tr>`).join('');
+            const unpaidRows = unpaidStudents.map((s, i) => `<tr><td>${i+1}</td><td class="p-name">${s.student_name}</td><td>${s.group_name || '-'}</td><td>${s.sub_val || 0} ج</td></tr>`).join('');
+
+            const previewBox = document.getElementById("stmtPreviewContainer");
+            if (previewBox) {
+                previewBox.innerHTML = `
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px; background:#0f141e; padding:9px; border-radius:8px; border:1px solid #334155; text-align:center; font-size:11px;">
+                        <div>المتوقع<br><b style="color:#c084fc;">${totalExpected.toLocaleString('en-US')} ج</b></div>
+                        <div>المُحصل<br><b style="color:#34d399;">${totalCollected.toLocaleString('en-US')} ج</b></div>
+                        <div>المتبقي<br><b style="color:#f87171;">${totalRemaining.toLocaleString('en-US')} ج</b></div>
+                    </div>
+                    <div style="max-height:38vh; overflow-y:auto; font-size:11px;">
+                        <div style="color:#34d399; font-weight:900; margin-bottom:4px;">✅ المسددين بالكامل (${paidStudents.length})</div>
+                        <div style="color:#fb923c; font-weight:900; margin-bottom:4px;">🟠 الدفع الجزئي (${partialStudents.length})</div>
+                        <div style="color:#f87171; font-weight:900; margin-bottom:8px;">❌ لم يسددوا (${unpaidStudents.length})</div>
+                        <div style="font-size:10px; color:#94a3b8;">اضغط "طباعة أبيض وأسود A4" بالأسفل لإخراج الكشف التفصيلي الكامل بالجدول.</div>
+                    </div>
+                `;
+            }
+
+            const teacherName = document.getElementById("teacherName").innerText;
+            window._lastStatementPrintHtml = `
+                <div class="print-header">
+                    <h2>${teacherName}</h2>
+                    <p style="font-size:12px; font-weight:700;">كشف الحساب المالي — ${selectedMonthStr} — (${grpLabel})</p>
+                </div>
+                <div class="print-stats-box">
+                    <div>المستهدف: ${totalExpected.toLocaleString('en-US')} ج</div>
+                    <div>المُحصل: ${totalCollected.toLocaleString('en-US')} ج</div>
+                    <div>المتبقي: ${totalRemaining.toLocaleString('en-US')} ج</div>
+                    <div>تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</div>
+                </div>
+                <h3 style="font-size:13px; margin:8px 0 4px;">أولاً: الطلاب المسددين بالكامل (${paidStudents.length})</h3>
+                <table><thead><tr><th>م</th><th>اسم الطالب</th><th>المجموعة</th><th>المدفوع</th><th>التاريخ</th></tr></thead><tbody>${paidRows || '<tr><td colspan="5">لا يوجد</td></tr>'}</tbody></table>
+                ${partialStudents.length ? `<h3 style="font-size:13px; margin:10px 0 4px;">ثانياً: الدفع الجزئي (${partialStudents.length})</h3><table><thead><tr><th>م</th><th>اسم الطالب</th><th>المجموعة</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${partialRows}</tbody></table>` : ''}
+                <h3 style="font-size:13px; margin:10px 0 4px;">${partialStudents.length ? 'ثالثاً' : 'ثانياً'}: الطلاب المتأخرون عن السداد (${unpaidStudents.length})</h3>
+                <table><thead><tr><th>م</th><th>اسم الطالب</th><th>المجموعة</th><th>المطلوب</th></tr></thead><tbody>${unpaidRows || '<tr><td colspan="4">لا يوجد متأخرون</td></tr>'}</tbody></table>
+            `;
+        };
+    </script>
+</body>
+</html>

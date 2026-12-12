@@ -1,0 +1,3307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بوابة المتابعة الإلكترونية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-dark@4/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --bg-body: #0b1120;
+            --bg-card: #161e2e;
+            --bg-inner: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-gold: #fbbf24;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-purple: #a855f7;
+            --border-color: #334155;
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-body); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+
+        .screen { width: 100%; max-width: 600px; display: none; flex-direction: column; min-height: 100vh; position: relative; }
+        .screen.active { display: flex; }
+
+        /* ================= الهيدر العام ================= */
+        .global-header {
+            display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-body); width: 100%; max-width: 600px; flex-shrink: 0;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .gh-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent-blue); }
+        .gh-info { flex: 1; }
+        .gh-info h1 { font-size: 13px; font-weight: 900; margin: 0 0 2px 0; color: white; }
+        .gh-info p { font-size: 9px; font-weight: bold; margin: 0; color: var(--accent-gold); }
+
+        .gh-actions { display: flex; gap: 6px; align-items: center; }
+        .btn-header-icon {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2);
+            color: white; width: 34px; height: 34px; border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; transition: 0.2s; font-size: 13px;
+        }
+        .btn-header-icon:active { transform: scale(0.9); background: var(--accent-blue); border-color: var(--accent-blue); }
+
+        /* ================= شاشة التحميل ================= */
+        #loadingScreen { justify-content: center; align-items: center; padding: 20px; background: var(--bg-body); }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(59, 130, 246, 0.2); border-top-color: var(--accent-blue); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .azkar-box { border: 1px dashed rgba(251, 191, 36, 0.35); border-radius: 10px; padding: 14px; width: 100%; max-width: 320px; text-align: center; background: rgba(30, 41, 59, 0.55); margin-top: 15px; }
+        .azkar-header { color: var(--accent-gold); font-size: 11px; font-weight: 800; margin-bottom: 8px; }
+        .azkar-content { color: var(--text-main); font-size: 13px; font-weight: 900; line-height: 1.6; min-height: 54px; display: flex; align-items: center; justify-content: center; transition: opacity 0.3s ease; }
+
+        /* ================= شاشة الدخول ================= */
+        #authScreen { justify-content: center; align-items: center; }
+        .auth-container { width: 100%; max-width: 380px; padding: 15px; }
+        .auth-card { background: var(--bg-card); border-radius: 14px; padding: 25px 15px; display: flex; flex-direction: column; align-items: center; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+        .auth-icon { font-size: 40px; color: var(--accent-blue); margin-bottom: 10px; }
+        .auth-title { font-size: 16px; font-weight: 900; margin-bottom: 5px; color: white; }
+        .auth-subtitle { font-size: 11px; color: var(--text-muted); margin-bottom: 16px; font-weight: bold; text-align: center; }
+        .auth-input { width: 100%; background-color: var(--bg-inner); border: 2px dashed var(--text-muted); border-radius: 10px; padding: 12px; color: var(--accent-gold); font-size: 24px; font-weight: 900; text-align: center; outline: none; letter-spacing: 20px; transition: 0.3s; font-family: monospace; margin-bottom: 12px; }
+        .auth-input:focus { border-color: var(--accent-green); box-shadow: 0 0 12px rgba(16, 185, 129, 0.2); }
+
+        .remember-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 14px; font-size: 11px; color: var(--text-muted); font-weight: 700; cursor: pointer; }
+        .remember-row input { accent-color: var(--accent-green); width: 15px; height: 15px; cursor: pointer; }
+
+        .saved-codes-wrap { width: 100%; display: none; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .saved-codes-title { font-size: 10px; color: var(--accent-cyan); font-weight: 800; text-align: center; }
+        .saved-codes-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+        .saved-code-chip {
+            background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.4);
+            color: #e2e8f0; padding: 5px 10px; border-radius: 20px; font-size: 10px; font-weight: 800;
+            cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.2s;
+        }
+        .saved-code-chip:active { transform: scale(0.95); }
+        .saved-code-chip .chip-del { color: #f87171; font-size: 11px; margin-right: 2px; }
+
+        .auth-actions-group { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+        .auth-btn { width: 100%; padding: 10px; border-radius: 8px; font-weight: 900; font-size: 11px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; border: none; transition: 0.2s; }
+        .auth-btn:active { transform: scale(0.96); }
+        .auth-btn.whatsapp { background: var(--accent-green); color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2); }
+        .auth-btn.exit { background: transparent; border: 1px solid var(--accent-red); color: var(--accent-red); }
+
+        /* ================= شاشة التقرير ================= */
+        .report-wrapper { padding: 10px; width: 100%; }
+
+        /* لوحة إعلانات المجموعة */
+        .group-announcement-card {
+            display: none;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.14), rgba(59, 130, 246, 0.14));
+            border: 1px solid rgba(6, 182, 212, 0.45);
+            border-right: 4px solid var(--accent-cyan);
+            border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+        }
+        .ga-header { display: flex; align-items: center; gap: 6px; color: var(--accent-cyan); font-size: 11px; font-weight: 900; margin-bottom: 4px; }
+        .ga-body { color: #f1f5f9; font-size: 11px; font-weight: 700; line-height: 1.6; }
+
+        /* شريط التنبيهات الذكية */
+        .smart-alerts-box { display: none; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+        .smart-alert-item {
+            background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4);
+            border-right: 4px solid var(--accent-red); color: #fecaca;
+            border-radius: 8px; padding: 8px 10px; font-size: 11px; font-weight: 800;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .smart-alert-item.alert-finance {
+            background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.45);
+            border-right-color: var(--accent-gold); color: #fde68a; cursor: pointer;
+        }
+
+        /* شريط الحصة القادمة */
+        .next-session-banner {
+            display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.12));
+            border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 9px;
+            padding: 7px 10px; margin-bottom: 10px; font-size: 10px; font-weight: 800; color: #e2e8f0;
+        }
+        .ns-tag {
+            background: var(--accent-green); color: #fff; padding: 2px 8px;
+            border-radius: 12px; font-size: 9px; font-weight: 900; white-space: nowrap;
+        }
+
+        /* وسام التميز وزر الشهادة */
+        .excellence-wrap {
+            display: none; margin: 6px auto 0; align-items: center; justify-content: center;
+            gap: 6px; flex-wrap: wrap;
+        }
+        .btn-cert-download {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #0f172a; border: none;
+            padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 900;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+            box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3); transition: 0.2s;
+        }
+        .btn-cert-download:active { transform: scale(0.95); }
+
+        /* وسم المقارنة بالشهر السابق */
+        .prog-compare-badge {
+            display: none; font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 10px;
+        }
+        .cmp-up { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .cmp-down { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .cmp-flat { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
+
+        /* شريط ملخص السلوك والملاحظات */
+        .beh-summary-bar {
+            margin-top: 8px; background: var(--bg-inner); border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 9px; padding: 7px 10px; display: flex; justify-content: space-between;
+            align-items: center; gap: 6px; cursor: pointer; transition: 0.2s; flex-wrap: wrap;
+        }
+        .beh-summary-bar:active { transform: scale(0.98); }
+        .beh-bar-left { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: #e2e8f0; flex-wrap: wrap; }
+        .beh-chip { padding: 2px 7px; border-radius: 6px; font-size: 9px; font-weight: 900; }
+        .beh-chip-pos { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .beh-chip-neg { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .beh-chip-note { background: rgba(6, 182, 212, 0.15); color: #38bdf8; }
+
+        /* وسم أعلى درجة في المجموعة */
+        .exam-top-tag {
+            font-size: 9px; background: rgba(16, 185, 129, 0.14); color: #065f46;
+            padding: 1px 6px; border-radius: 4px; font-weight: 800;
+        }
+
+        /* فورم إبلاغ الغياب بعذر */
+        .excuse-form-wrap { display: flex; flex-direction: column; gap: 8px; text-align: right; margin-top: 8px; }
+        .excuse-lbl { font-size: 11px; font-weight: 800; color: #cbd5e1; margin-bottom: 2px; display: block; }
+        .excuse-input {
+            width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc;
+            border-radius: 8px; padding: 8px 10px; font-family: 'Cairo'; font-size: 11px; font-weight: 700; outline: none;
+        }
+
+        @media print {
+            .btn-cert-download { display: none !important; }
+        }
+        .smart-alert-item.alert-finance {
+            background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.45);
+            border-right-color: var(--accent-gold); color: #fde68a; cursor: pointer;
+        }
+
+        /* شريط الحصة القادمة */
+        .next-session-banner {
+            display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.12));
+            border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 9px;
+            padding: 7px 10px; margin-bottom: 10px; font-size: 10px; font-weight: 800; color: #e2e8f0;
+        }
+        .ns-tag {
+            background: var(--accent-green); color: #fff; padding: 2px 8px;
+            border-radius: 12px; font-size: 9px; font-weight: 900; white-space: nowrap;
+        }
+
+        /* وسام التميز وزر الشهادة */
+        .excellence-wrap {
+            display: none; margin: 6px auto 0; align-items: center; justify-content: center;
+            gap: 6px; flex-wrap: wrap;
+        }
+        .btn-cert-download {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #0f172a; border: none;
+            padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 900;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+            box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3); transition: 0.2s;
+        }
+        .btn-cert-download:active { transform: scale(0.95); }
+
+        /* وسم المقارنة بالشهر السابق */
+        .prog-compare-badge {
+            display: none; font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 10px;
+        }
+        .cmp-up { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .cmp-down { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .cmp-flat { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
+
+        /* شريط ملخص السلوك والملاحظات */
+        .beh-summary-bar {
+            margin-top: 8px; background: var(--bg-inner); border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 9px; padding: 7px 10px; display: flex; justify-content: space-between;
+            align-items: center; gap: 6px; cursor: pointer; transition: 0.2s; flex-wrap: wrap;
+        }
+        .beh-summary-bar:active { transform: scale(0.98); }
+        .beh-bar-left { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: #e2e8f0; flex-wrap: wrap; }
+        .beh-chip { padding: 2px 7px; border-radius: 6px; font-size: 9px; font-weight: 900; }
+        .beh-chip-pos { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .beh-chip-neg { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .beh-chip-note { background: rgba(6, 182, 212, 0.15); color: #38bdf8; }
+
+        /* وسم أعلى درجة في المجموعة */
+        .exam-top-tag {
+            font-size: 9px; background: rgba(16, 185, 129, 0.14); color: #065f46;
+            padding: 1px 6px; border-radius: 4px; font-weight: 800;
+        }
+
+        /* فورم إبلاغ الغياب بعذر */
+        .excuse-form-wrap { display: flex; flex-direction: column; gap: 8px; text-align: right; margin-top: 8px; }
+        .excuse-lbl { font-size: 11px; font-weight: 800; color: #cbd5e1; margin-bottom: 2px; display: block; }
+        .excuse-input {
+            width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc;
+            border-radius: 8px; padding: 8px 10px; font-family: 'Cairo'; font-size: 11px; font-weight: 700; outline: none;
+        }
+
+        @media print {
+            .btn-cert-download { display: none !important; }
+        }
+
+        .smart-dashboard-card { background: var(--bg-card); border-radius: 12px; padding: 12px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+        .sd-student-name-container { text-align: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed rgba(255,255,255,0.1); }
+        .sd-report-title { font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px; font-weight: bold; letter-spacing: 1px; }
+        .sd-student-name { color: var(--accent-gold); font-size: 20px; font-weight: 900; margin: 0; }
+
+        /* وسام التميز */
+        .excellence-badge {
+            display: none; margin: 6px auto 0; width: fit-content;
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.35));
+            border: 1px solid var(--accent-gold); color: var(--accent-gold);
+            padding: 3px 12px; border-radius: 20px; font-size: 10px; font-weight: 900;
+            align-items: center; gap: 5px; box-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+        }
+
+        .sd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        .sd-box { background: var(--bg-inner); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+        .sd-box-label { color: var(--text-muted); font-size: 9px; font-weight: bold; }
+        .sd-box-val { color: var(--text-main); font-size: 11px; font-weight: 900; }
+
+        /* بطاقة الاشتراك القابلة للضغط */
+        .sd-box-clickable { cursor: pointer; transition: 0.2s; border-color: rgba(59, 130, 246, 0.45); position: relative; }
+        .sd-box-clickable:hover { border-color: var(--accent-cyan); background: rgba(15, 23, 42, 0.9); }
+        .sd-box-clickable:active { transform: scale(0.97); }
+        .fin-tap-hint { font-size: 8px; color: var(--accent-cyan); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 3px; }
+
+        .fin-paid { color: var(--accent-green) !important; }
+        .fin-unpaid { color: var(--accent-red) !important; }
+        .fin-exempt { color: var(--accent-gold) !important; }
+
+        /* نافذة سجل المدفوعات */
+        .fin-modal-list { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; text-align: right; }
+        .fin-month-row { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .fin-month-info { display: flex; flex-direction: column; gap: 2px; }
+        .fin-month-name { font-size: 12px; font-weight: 800; color: #f8fafc; }
+        .fin-month-date { font-size: 10px; color: #94a3b8; font-weight: 600; }
+        .fin-badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; white-space: nowrap; }
+        .fin-badge-paid { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .fin-badge-unpaid { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .fin-badge-exempt { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
+        .fin-extra-box { background: rgba(59, 130, 246, 0.08); border: 1px dashed rgba(59, 130, 246, 0.4); border-radius: 8px; padding: 8px 10px; margin-top: 10px; text-align: right; font-size: 11px; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
+
+        /* شريط التقدم */
+        .prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .prog-perc { color: var(--accent-gold); font-weight: 900; font-size: 12px; }
+        .prog-ai-msg { color: #fff; font-size: 10px; font-weight: bold; }
+        .prog-track { width: 100%; height: 6px; background: var(--bg-inner); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+        .prog-fill { height: 100%; background: var(--accent-gold); border-radius: 3px; transition: width 0.8s ease-in-out; }
+        .prog-hint { color: var(--text-muted); font-size: 9px; text-align: center; }
+
+        /* شريط اختيار الشهر التفاعلي فوق الإحصائيات */
+        .period-bar {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            border-radius: 10px; padding: 8px; margin-bottom: 10px;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .period-bar-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .period-label { font-size: 10px; font-weight: 900; color: var(--accent-cyan); display: flex; align-items: center; gap: 4px; }
+        .btn-period-all {
+            background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #93c5fd; border-radius: 6px; padding: 3px 8px; font-size: 9px; font-weight: 800; cursor: pointer;
+        }
+        .btn-period-all.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+        .period-nav { display: flex; align-items: center; gap: 5px; }
+        .btn-period-step {
+            background: var(--bg-card); border: 1px solid var(--border-color); color: #e2e8f0;
+            border-radius: 7px; padding: 5px 8px; font-size: 10px; font-weight: 800; cursor: pointer;
+            display: flex; align-items: center; gap: 3px; white-space: nowrap; transition: 0.2s;
+        }
+        .btn-period-step:active { transform: scale(0.95); }
+        .btn-period-step:disabled { opacity: 0.35; cursor: not-allowed; }
+        .period-select {
+            flex: 1; background: var(--bg-body); border: 1px solid var(--border-color); color: var(--accent-gold);
+            padding: 5px 8px; border-radius: 7px; font-family: 'Cairo'; font-size: 11px; font-weight: 900;
+            text-align: center; outline: none;
+        }
+
+        /* كارتا الحضور والغياب التفاعليان */
+        .att-abs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+        .att-abs-card {
+            background: var(--bg-inner); border-radius: 9px; padding: 8px 6px; text-align: center;
+            cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 2px;
+            border: 1px solid var(--border-color);
+        }
+        .att-abs-card:active { transform: scale(0.97); }
+        .att-card { border-bottom: 3px solid var(--accent-green); background: rgba(16, 185, 129, 0.07); }
+        .abs-card { border-bottom: 3px solid var(--accent-red); background: rgba(239, 68, 68, 0.08); }
+        .aa-title { font-size: 9px; font-weight: 800; color: var(--text-muted); }
+        .aa-val { font-size: 14px; font-weight: 900; color: #fff; }
+        .att-card .aa-val { color: #34d399; }
+        .abs-card .aa-val { color: #f87171; }
+        .aa-sub { font-size: 9px; font-weight: 700; color: #cbd5e1; }
+        .stat-tap { font-size: 8px; color: var(--accent-cyan); font-weight: 800; margin-top: 2px; }
+
+        /* الإحصائيات التفصيلية (3 عناصر) */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+        .stat-item {
+            background: var(--bg-inner); padding: 8px 4px; border-radius: 8px; text-align: center;
+            border-bottom: 2px solid #fff; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+        }
+        .stat-clickable { cursor: pointer; transition: 0.2s; border: 1px solid rgba(59, 130, 246, 0.28); }
+        .stat-clickable:active { transform: scale(0.96); }
+        .stat-item:nth-child(1) { border-bottom-color: var(--accent-cyan); }
+        .stat-item:nth-child(2) { border-bottom-color: var(--accent-gold); }
+        .stat-item:nth-child(3) { border-bottom-color: var(--accent-purple); }
+        .stat-num { font-size: 14px; font-weight: 900; color: white; }
+        .stat-lbl { font-size: 9px; color: var(--text-muted); font-weight: bold; }
+        .stat-sub { font-size: 8px; color: #cbd5e1; font-weight: 700; }
+
+        /* أزرار الفلترة السريعة فوق السجل */
+        .tl-quick-filters { display: flex; gap: 5px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 2px; }
+        .qf-btn {
+            flex: 1; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted);
+            padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 800; cursor: pointer;
+            white-space: nowrap; transition: 0.2s;
+        }
+        .qf-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+
+        /* نوافذ التفاصيل (الحضور / الغياب / الامتحانات / الواجب) */
+        .detail-modal-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin-top: 10px; text-align: right; }
+        .detail-row {
+            background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .detail-row-info { display: flex; flex-direction: column; gap: 2px; }
+        .detail-row-title { font-size: 11px; font-weight: 900; color: #f8fafc; }
+        .detail-row-sub { font-size: 10px; font-weight: 700; color: #94a3b8; }
+        .detail-modal-actions { display: flex; gap: 6px; margin-top: 12px; }
+        .dm-btn {
+            flex: 1; padding: 8px 10px; border-radius: 8px; border: none; font-family: 'Cairo';
+            font-size: 11px; font-weight: 900; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+        .dm-btn-print { background: var(--accent-blue); color: #fff; }
+        .dm-btn-wa { background: var(--accent-green); color: #fff; }
+
+        /* ورقة الطباعة المخصصة (مخفية على الشاشة) */
+        #customPrintArea { display: none; }
+
+        /* كارت الرسم البياني لمسار الدرجات */
+        .chart-card {
+            display: none; background: var(--bg-card); border-radius: 12px; padding: 10px 12px;
+            margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .chart-title { font-size: 11px; font-weight: 900; color: var(--accent-gold); display: flex; align-items: center; gap: 5px; }
+        .chart-trend { font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 12px; }
+        .trend-up { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .trend-down { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .trend-flat { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+        .chart-svg-wrap { width: 100%; overflow-x: auto; }
+
+        /* شريط تأكيد اطلاع ولي الأمر */
+        .parent-ack-bar {
+            background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.35);
+            border-radius: 10px; padding: 8px 10px; margin-bottom: 12px;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .ack-info { font-size: 10px; color: #cbd5e1; font-weight: 700; }
+        .btn-ack {
+            background: var(--accent-green); color: white; border: none; border-radius: 7px;
+            padding: 6px 10px; font-size: 10px; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; gap: 4px; white-space: nowrap; transition: 0.2s;
+        }
+        .btn-ack:active { transform: scale(0.95); }
+        .btn-ack.done { background: #1e293b; color: #34d399; border: 1px solid #10b981; }
+
+        /* ================= التايم لاين الشامل ================= */
+        .timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+        .th-title { color: var(--accent-cyan); font-size: 12px; font-weight: 900; display: flex; align-items: center; gap: 4px; }
+        .th-controls { display: flex; gap: 6px; align-items: center; flex: 1; justify-content: flex-end; }
+
+        .th-select { background: var(--bg-inner); border: 1px solid var(--border-color); color: white; padding: 6px 8px; border-radius: 8px; font-family: 'Cairo'; font-size: 10px; font-weight: bold; outline: none; width: 100%; max-width: 125px; }
+        .btn-fast-print { background: var(--accent-blue); color: white; border: none; padding: 6px 10px; border-radius: 8px; font-size: 10px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4); transition: 0.2s; }
+        .btn-fast-print:active { transform: scale(0.95); }
+
+        .timeline-wrapper { position: relative; padding-right: 12px; border-right: 2px solid var(--border-color); margin-right: 4px; }
+
+        .tl-card { background: white; border-radius: 10px; padding: 12px; margin-bottom: 10px; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .tl-dot { position: absolute; right: -19px; top: 12px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg-body); z-index: 2; }
+        .dot-green { background: var(--accent-green); }
+        .dot-red { background: var(--accent-red); }
+        .dot-gray { background: #cbd5e1; }
+
+        .tl-date-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 6px; }
+        .tl-date { color: #b45309; font-size: 11px; font-weight: 900; background: #fffbeb; padding: 4px 8px; border-radius: 4px; }
+
+        /* الكبسولات المجمعة */
+        .tl-pills-container { display: flex; flex-wrap: wrap; gap: 6px; }
+        .pill { flex: 1 1 calc(50% - 6px); padding: 6px 4px; border-radius: 6px; font-size: 10px; font-weight: 900; display: flex; justify-content: center; align-items: center; gap: 4px; text-align: center; border: 1px solid transparent; min-width: max-content; flex-wrap: wrap; }
+
+        .p-att-ok { background: #f0fdf4 !important; color: #166534 !important; border-color: #bbf7d0 !important; }
+        .p-att-late { background: #fefce8 !important; color: #854d0e !important; border-color: #fef08a !important; }
+        .p-att-no { background: #fef2f2 !important; color: #991b1b !important; border-color: #fecaca !important; }
+
+        .p-hw-ok { background: #eff6ff !important; color: #1e40af !important; border-color: #bfdbfe !important; }
+        .p-hw-inc { background: #fdf4ff !important; color: #3730a3 !important; border-color: #e0e7ff !important; }
+        .p-hw-no { background: #fff1f2 !important; color: #be123c !important; border-color: #fecdd3 !important; }
+
+        .p-exam-ok { background: #faf5ff !important; color: #86198f !important; border-color: #f5d0fe !important; }
+        .p-exam-no { background: #f8fafc !important; color: #475569 !important; border-color: #e2e8f0 !important; }
+        .exam-avg-tag { font-size: 9px; background: rgba(134, 25, 143, 0.1); color: #6b21a8; padding: 1px 6px; border-radius: 4px; font-weight: 800; }
+
+        .p-beh { background: #fff7ed !important; color: #c2410c !important; border-color: #ffedd5 !important; line-height: 1.4; }
+
+        .tl-sub-note { font-size: 10px; color: #334155; font-weight: bold; margin-top: 8px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; border-right: 3px solid var(--accent-cyan); }
+
+        .empty-timeline { text-align: center; color: var(--text-muted); padding: 15px; font-weight: bold; font-size: 11px; background: var(--bg-card); border-radius: 8px; border: 1px dashed var(--border-color); }
+
+        /* الفوتر المصغر */
+        .footer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 15px auto; max-width: 460px; }
+        .f-btn { padding: 10px 10px; border-radius: 8px; border: none; font-weight: 800; font-size: 11px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; transition: 0.2s; }
+        .f-btn:active { transform: scale(0.95); }
+        .btn-contact { background: var(--accent-green); color: #fff; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2); }
+        .btn-excuse { background: rgba(251, 191, 36, 0.14); border: 1px solid var(--accent-gold); color: var(--accent-gold); }
+        .btn-switch-student { background: rgba(59, 130, 246, 0.14); border: 1px solid var(--accent-blue); color: #93c5fd; }
+        .btn-exit-report { background: transparent; border: 1px solid var(--accent-red); color: var(--accent-red); }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .footer-actions, .btn-fast-print, .th-select, #loadingScreen, #authScreen, .global-header,
+            .fin-tap-hint, .parent-ack-bar, .period-bar, .tl-quick-filters, .stat-tap { display: none !important; }
+            .screen { display: block !important; }
+            .smart-dashboard-card, .chart-card, .group-announcement-card { border: 2px solid #000 !important; box-shadow: none !important; background: #fff !important; margin-bottom: 10px !important; padding: 10px !important; }
+            .sd-student-name, .sd-box-label, .sd-box-val, .prog-ai-msg, .prog-perc, .stat-num, .stat-lbl, .stat-sub,
+            .aa-title, .aa-val, .aa-sub, .sd-report-title, .chart-title, .ga-header, .ga-body { color: #000 !important; }
+            .sd-box, .stat-item, .att-abs-card { border: 1px solid #000 !important; background: #fff !important; }
+            .timeline-wrapper { border-right-color: #000 !important; }
+            .tl-card { border: 1px solid #000 !important; box-shadow: none !important; page-break-inside: avoid; padding: 8px !important; margin-bottom: 8px !important; }
+            .pill { border: 1px solid #999 !important; color: #000 !important; background: #fff !important; }
+
+            /* وضع طباعة الكشف المخصص (الغياب / الحضور / الامتحانات) أبيض وأسود */
+            body.printing-custom-sheet .screen,
+            body.printing-custom-sheet .global-header,
+            body.printing-custom-sheet .swal2-container { display: none !important; }
+            body.printing-custom-sheet #customPrintArea {
+                display: block !important; width: 100%; padding: 12px; color: #000 !important; background: #fff !important;
+            }
+            .cpa-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+            .cpa-header h2 { font-size: 16px; margin-bottom: 3px; }
+            .cpa-header p { font-size: 11px; }
+            .cpa-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border: 1px solid #000; padding: 8px; margin-bottom: 10px; font-size: 11px; font-weight: 700; }
+            .cpa-section-title { font-size: 13px; font-weight: 900; margin: 10px 0 6px; border-right: 4px solid #000; padding-right: 6px; }
+            .cpa-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11px; }
+            .cpa-table th, .cpa-table td { border: 1px solid #000; padding: 6px; text-align: center; }
+            .cpa-table th { background: #eee !important; font-weight: 900; }
+            .cpa-footer { margin-top: 14px; border-top: 1px dashed #000; padding-top: 6px; display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; }
+            .btn-share-family { display: none !important; }
+            .ai-insights-box { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
+            .ai-insight-row { color: #000 !important; }
+        }
+
+        /* صندوق التحليل التلقائي (نقطة القوة والتركيز) */
+        .ai-insights-box {
+            display: none; flex-direction: column; gap: 5px; margin-top: 8px;
+            background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: 8px; padding: 8px 10px; text-align: right;
+        }
+        .ai-insight-row { font-size: 10px; font-weight: 700; line-height: 1.5; display: flex; align-items: flex-start; gap: 6px; color: #e2e8f0; }
+        .ai-insight-row i { margin-top: 3px; flex-shrink: 0; }
+        .ai-strength strong { color: #34d399; }
+        .ai-focus strong { color: #fbbf24; }
+
+        /* زر مشاركة ملخص الشهر للأسرة */
+        .btn-share-family {
+            grid-column: 1 / -1;
+            background: rgba(6, 182, 212, 0.14); border: 1px solid var(--accent-cyan); color: #67e8f9;
+        }
+
+        /* نافذة تثبيت البوابة على الشاشة الرئيسية */
+        .install-steps-box {
+            text-align: right; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;
+        }
+        .install-step-card {
+            background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px;
+            font-size: 11px; font-weight: 700; color: #e2e8f0; line-height: 1.6;
+        }
+        .install-step-title { color: #38bdf8; font-weight: 900; margin-bottom: 3px; display: flex; align-items: center; gap: 5px; }
+
+        /* ================= الوضع النهاري (Light Mode) ================= */
+        body.light-theme {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-inner: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --accent-gold: #b45309;
+            --accent-cyan: #0284c7;
+            --border-color: #cbd5e1;
+        }
+        body.light-theme .global-header { background: #ffffff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
+        body.light-theme .gh-info h1,
+        body.light-theme .auth-title,
+        body.light-theme .stat-num,
+        body.light-theme .aa-val,
+        body.light-theme .prog-ai-msg { color: #0f172a; }
+        body.light-theme .btn-header-icon { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+        body.light-theme .smart-dashboard-card,
+        body.light-theme .chart-card,
+        body.light-theme .auth-card,
+        body.light-theme .empty-timeline { border-color: #cbd5e1; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+        body.light-theme .sd-student-name-container { border-bottom-color: #cbd5e1; }
+        body.light-theme .period-bar { background: #eff6ff; border-color: #93c5fd; }
+        body.light-theme .period-select { background: #ffffff; color: #b45309; }
+        body.light-theme .btn-period-step { background: #ffffff; color: #0f172a; }
+        body.light-theme .btn-period-all { color: #1d4ed8; }
+        body.light-theme .btn-period-all.active { color: #ffffff; }
+        body.light-theme .att-card { background: #ecfdf5; }
+        body.light-theme .abs-card { background: #fef2f2; }
+        body.light-theme .att-card .aa-val { color: #047857; }
+        body.light-theme .abs-card .aa-val { color: #dc2626; }
+        body.light-theme .aa-sub,
+        body.light-theme .stat-sub,
+        body.light-theme .ack-info,
+        body.light-theme .ga-body,
+        body.light-theme .next-session-banner,
+        body.light-theme .beh-bar-left,
+        body.light-theme .saved-code-chip { color: #334155; }
+        body.light-theme .ai-insights-box { background: #f8fafc; border-color: #cbd5e1; }
+        body.light-theme .ai-insight-row { color: #1e293b; }
+        body.light-theme .ai-strength strong { color: #047857; }
+        body.light-theme .ai-focus strong { color: #b45309; }
+        body.light-theme .smart-alert-item { background: #fef2f2; color: #991b1b; }
+        body.light-theme .smart-alert-item.alert-finance { background: #fffbeb; color: #92400e; }
+        body.light-theme .th-select { background: #ffffff; color: #0f172a; }
+        body.light-theme .tl-card { border: 1px solid #cbd5e1; }
+        body.light-theme .btn-ack.done { background: #ecfdf5; color: #047857; }
+        body.light-theme .btn-switch-student { color: #1d4ed8; }
+        body.light-theme .btn-excuse { color: #b45309; }
+        body.light-theme .btn-share-family { background: #e0f2fe; color: #0369a1; }
+        body.light-theme .azkar-box { background: #ffffff; border-color: #d97706; }
+        body.light-theme #gradesChartSvg text { fill: #334155 !important; }
+        body.light-theme #gradesChartSvg circle { stroke: #ffffff !important; }
+        body.light-theme .swal2-popup { background: #ffffff !important; color: #0f172a !important; }
+        body.light-theme .detail-row,
+        body.light-theme .fin-month-row,
+        body.light-theme .excuse-input,
+        body.light-theme .install-step-card { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+        body.light-theme .detail-row-title,
+        body.light-theme .fin-month-name,
+        body.light-theme .excuse-lbl { color: #0f172a !important; }
+        body.light-theme .detail-row-sub,
+        body.light-theme .fin-month-date { color: #475569 !important; }
+        body.light-theme .fin-extra-box { background: #eff6ff !important; color: #1e293b !important; }
+    </style>
+</head>
+<body>
+
+    <div class="global-header" id="mainHeader" style="display: none;">
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="gh-avatar" id="globalTeacherAvatar" alt="صورة المعلم">
+        <div class="gh-info">
+            <h1 id="globalTeacherName">بوابة المتابعة</h1>
+            <p id="globalTeacherBio">بوابة المتابعة الإلكترونية لولي الأمر</p>
+        </div>
+        <div class="gh-actions">
+            <button class="btn-header-icon" id="btnThemeToggle" onclick="toggleThemeMode()" title="تبديل الوضع النهاري / الليلي">
+                <i class="fa-solid fa-sun"></i>
+            </button>
+            <button class="btn-header-icon" id="btnInstallPortal" onclick="openInstallPortalModal()" title="تثبيت البوابة ونسخ الرابط">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+            </button>
+            <button class="btn-header-icon" id="btnHeaderSwitch" onclick="switchStudentAccount()" title="تبديل الطالب" style="display: none;">
+                <i class="fa-solid fa-repeat"></i>
+            </button>
+            <button class="btn-header-icon btn-refresh" onclick="forceRefreshData()" title="تحديث البيانات">
+                <i class="fa-solid fa-rotate-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="loadingScreen" class="screen active">
+        <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%;">
+            <div class="spinner"></div>
+            <div class="loading-text" style="font-size: 13px; font-weight: bold;">جاري مزامنة السجلات...</div>
+            <div class="azkar-box">
+                <div class="azkar-header"><i class="fa-regular fa-star"></i> اكسب حسنات</div>
+                <div class="azkar-content" id="azkarText">أستغفر الله العظيم وأتوب إليه</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="authScreen" class="screen">
+        <div class="auth-container">
+            <div class="auth-card">
+                <i class="fa-solid fa-user-shield auth-icon"></i>
+                <h2 class="auth-title">بوابة المتابعة الإلكترونية</h2>
+                <p class="auth-subtitle">أدخل كود الطالب المكون من 4 أرقام</p>
+
+                <input type="tel" id="studentCodeInput" class="auth-input" placeholder="----" maxlength="4" autocomplete="off">
+
+                <label class="remember-row">
+                    <input type="checkbox" id="rememberCodeCheckbox" checked>
+                    <span>تذكر الكود على هذا الجهاز للدخول السريع</span>
+                </label>
+
+                <div class="saved-codes-wrap" id="savedCodesWrap">
+                    <div class="saved-codes-title"><i class="fa-solid fa-bolt"></i> دخول سريع للأكواد المحفوظة:</div>
+                    <div class="saved-codes-list" id="savedCodesList"></div>
+                </div>
+
+                <div class="auth-actions-group">
+                    <button class="auth-btn whatsapp" onclick="contactMasterForCode()">
+                        <i class="fa-brands fa-whatsapp"></i> تواصل مع المستر للحصول على الكود
+                    </button>
+                    <button class="auth-btn exit" onclick="exitAppAuth()">
+                        <i class="fa-solid fa-power-off"></i> خروج نهائي وإغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="reportScreen" class="screen">
+        <div class="report-wrapper" id="printableReport">
+
+            <!-- لوحة إعلانات المجموعة -->
+            <div class="group-announcement-card" id="groupAnnouncementCard">
+                <div class="ga-header"><i class="fa-solid fa-bullhorn"></i> تنبيهات وإعلانات المجموعة</div>
+                <div class="ga-body" id="groupAnnouncementBody"></div>
+            </div>
+
+            <!-- شريط التنبيهات الذكية -->
+            <div class="smart-alerts-box" id="smartAlertsBox"></div>
+
+            <div class="smart-dashboard-card">
+                <div class="sd-student-name-container">
+                    <span class="sd-report-title">التقرير السحابي الخاص بالطالب/ة</span>
+                    <div class="sd-student-name" id="repStudentName">جاري التحميل...</div>
+                    <div class="excellence-wrap" id="excellenceBadge">
+                        <div class="excellence-badge" style="display:inline-flex; margin:0;">
+                            <i class="fa-solid fa-trophy"></i> طالب متميز
+                        </div>
+                        <button class="btn-cert-download" onclick="openExcellenceCertificate()">
+                            <i class="fa-solid fa-award"></i> شهادة التفوق
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sd-grid">
+                    <div class="sd-box">
+                        <span class="sd-box-label">الصف / المجموعة</span>
+                        <span class="sd-box-val" id="repGradeLevel">--</span>
+                    </div>
+                    <div class="sd-box">
+                        <span class="sd-box-label">كود الطالب</span>
+                        <span class="sd-box-val" id="repStudentCode">--</span>
+                    </div>
+                    <div class="sd-box sd-box-clickable" id="repFinancialBox" onclick="openFinancialModal()" title="اضغط لعرض سجل الشهور">
+                        <span class="sd-box-label" id="repFinancialLabel">حالة الاشتراك الشهري</span>
+                        <span class="sd-box-val" id="repFinancialStatus">--</span>
+                        <span class="fin-tap-hint"><i class="fa-solid fa-receipt"></i> اضغط لسجل الشهور</span>
+                    </div>
+                    <div class="sd-box">
+                        <span class="sd-box-label">مواعيد الحضور</span>
+                        <span class="sd-box-val" id="repStudentSchedule" style="direction: ltr;">--</span>
+                    </div>
+                </div>
+
+                <!-- شريط الحصة القادمة التلقائي -->
+                <div class="next-session-banner" id="nextSessionBanner"></div>
+
+                <!-- شريط اختيار الشهر التفاعلي -->
+                <div class="period-bar">
+                    <div class="period-bar-top">
+                        <span class="period-label" id="activePeriodTitle"><i class="fa-regular fa-calendar-check"></i> إحصائيات الشهر الحالي</span>
+                        <button class="btn-period-all" id="btnToggleAllRecords" onclick="toggleAllRecordsPeriod()">كل السجلات</button>
+                    </div>
+                    <div class="period-nav">
+                        <button class="btn-period-step" id="btnPrevMonth" onclick="stepPeriod(1)">
+                            <i class="fa-solid fa-chevron-right"></i> السابق
+                        </button>
+                        <select class="period-select" id="topMonthSelector" onchange="onPeriodSelectionChange(this.value)"></select>
+                        <button class="btn-period-step" id="btnNextMonth" onclick="stepPeriod(-1)">
+                            التالي <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="prog-header">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span class="prog-perc" id="progPercentage">0%</span>
+                        <span class="prog-compare-badge" id="progCompareBadge"></span>
+                    </div>
+                    <span class="prog-ai-msg" id="progAiMsg"><i class="fa-solid fa-thumbs-up"></i> جاري التحليل...</span>
+                </div>
+                <div class="prog-track">
+                    <div class="prog-fill" id="progFill" style="width: 0%;"></div>
+                </div>
+                <div class="prog-hint" id="progHint">...</div>
+                <div class="ai-insights-box" id="aiInsightsBox"></div>
+
+                <!-- كارتا الحضور والغياب التفاعليان -->
+                <div class="att-abs-grid">
+                    <div class="att-abs-card att-card" onclick="openAttendanceModal()" title="اضغط لعرض سجل الحضور">
+                        <div class="aa-title"><i class="fa-solid fa-user-check" style="color:var(--accent-green);"></i> أيام الحضور</div>
+                        <div class="aa-val" id="statPresentNum">0 حصة</div>
+                        <div class="aa-sub" id="statPresentSub">0 من 0 محاضرة</div>
+                        <div class="stat-tap"><i class="fa-solid fa-hand-pointer"></i> اضغط لسجل الحضور</div>
+                    </div>
+                    <div class="att-abs-card abs-card" onclick="openAbsenceModal()" title="اضغط لعرض سجل الغياب">
+                        <div class="aa-title"><i class="fa-solid fa-user-xmark" style="color:var(--accent-red);"></i> أيام الغياب</div>
+                        <div class="aa-val" id="statAbsentNum">0 غياب</div>
+                        <div class="aa-sub" id="statAbsentSub">0 من 0 محاضرة</div>
+                        <div class="stat-tap"><i class="fa-solid fa-hand-pointer"></i> اضغط لسجل الغياب</div>
+                    </div>
+                </div>
+
+                <!-- الإحصائيات التفصيلية -->
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-num" id="statLectures">0</div>
+                        <div class="stat-lbl">إجمالي المحاضرات</div>
+                        <div class="stat-sub" id="statLecturesSub">خلال الفترة</div>
+                    </div>
+                    <div class="stat-item stat-clickable" onclick="openExamsModal()" title="اضغط لكشف الدرجات">
+                        <div class="stat-num" id="statAvgGrade">--</div>
+                        <div class="stat-lbl">معدل الدرجات</div>
+                        <div class="stat-sub" id="statAvgSub">لا توجد امتحانات</div>
+                        <div class="stat-tap">اضغط للكشف</div>
+                    </div>
+                    <div class="stat-item stat-clickable" onclick="openHomeworkModal()" title="اضغط لسجل الواجبات">
+                        <div class="stat-num" id="statHwPerc">--</div>
+                        <div class="stat-lbl">نسبة الواجب</div>
+                        <div class="stat-sub" id="statHwSub">لا توجد واجبات</div>
+                        <div class="stat-tap">اضغط للسجل</div>
+                    </div>
+                </div>
+
+                <!-- شريط ملخص السلوك والملاحظات -->
+                <div class="beh-summary-bar" id="behSummaryBar" onclick="openBehaviorModal()" title="اضغط لعرض السلوك والملاحظات">
+                    <div class="beh-bar-left" id="behSummaryContent">
+                        <i class="fa-solid fa-user-shield" style="color:var(--accent-gold);"></i>
+                        <span>السلوك والملاحظات: جاري الحساب...</span>
+                    </div>
+                    <span class="stat-tap" style="margin:0;">اضغط للتفاصيل <i class="fa-solid fa-chevron-left"></i></span>
+                </div>
+            </div>
+
+            <!-- كارت الرسم البياني لمسار الدرجات -->
+            <div class="chart-card" id="gradesChartCard">
+                <div class="chart-header">
+                    <span class="chart-title"><i class="fa-solid fa-chart-line"></i> مسار درجات الامتحانات</span>
+                    <span class="chart-trend" id="gradesChartTrend"></span>
+                </div>
+                <div class="chart-svg-wrap" id="gradesChartSvg"></div>
+            </div>
+
+            <!-- شريط تأكيد اطلاع ولي الأمر -->
+            <div class="parent-ack-bar" id="parentAckBar">
+                <div class="ack-info" id="parentAckInfo">
+                    <i class="fa-solid fa-eye" style="color: var(--accent-cyan);"></i> هل اطلعت على تقرير اليوم؟
+                </div>
+                <button class="btn-ack" id="btnConfirmParentView" onclick="confirmParentView()">
+                    <i class="fa-solid fa-check-double"></i> تأكيد الاطلاع
+                </button>
+            </div>
+
+            <div class="timeline-header">
+                <div class="th-title"><i class="fa-solid fa-list-check"></i> السجل الشامل</div>
+                <div class="th-controls">
+                    <button class="btn-fast-print" onclick="openPrintOptions()"><i class="fa-solid fa-print"></i> طباعة</button>
+                    <select class="th-select" id="monthSelector" onchange="onPeriodSelectionChange(this.value)">
+                        <option value="all">كل السجلات</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- أزرار فلترة سريعة للسجل -->
+            <div class="tl-quick-filters" id="tlQuickFilters">
+                <button class="qf-btn active" data-filter="all" onclick="setTimelineQuickFilter('all')">الكل</button>
+                <button class="qf-btn" data-filter="present" onclick="setTimelineQuickFilter('present')">حضور</button>
+                <button class="qf-btn" data-filter="absent" onclick="setTimelineQuickFilter('absent')">غياب</button>
+                <button class="qf-btn" data-filter="exams" onclick="setTimelineQuickFilter('exams')">امتحانات</button>
+            </div>
+
+            <div class="timeline-wrapper" id="timelineContainer"></div>
+
+            <div class="footer-actions">
+                <button class="f-btn btn-share-family" onclick="shareFamilyMonthlySummary()">
+                    <i class="fa-solid fa-share-nodes"></i> مشاركة ملخص الشهر للأسرة (واتساب)
+                </button>
+                <button class="f-btn btn-contact" id="btnContactAdmin">
+                    <i class="fa-brands fa-whatsapp"></i> تواصل مع المستر
+                </button>
+                <button class="f-btn btn-excuse" id="btnSendExcuse">
+                    <i class="fa-solid fa-envelope-open-text"></i> إبلاغ غياب بعذر
+                </button>
+                <button class="f-btn btn-switch-student" onclick="switchStudentAccount()">
+                    <i class="fa-solid fa-users"></i> تبديل الطالب
+                </button>
+                <button class="f-btn btn-exit-report" onclick="exitAppAuth()">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> إنهاء وخروج
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- حاوية الطباعة المخصصة للأب (أبيض وأسود) -->
+    <div id="customPrintArea"></div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+        import {
+            getFirestore, doc, getDoc, updateDoc, collection,
+            query, where, getDocs, onSnapshot, serverTimestamp
+        } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+
+        // ================= إعدادات Firebase =================
+        const firebaseConfig = {
+            apiKey: 'AIzaSyCPFOwLEjtPWl89wZTbAqQoNVUmIVTkzEI',
+            authDomain: 'smart-center-saas-53d3e.firebaseapp.com',
+            projectId: 'smart-center-saas-53d3e',
+            storageBucket: 'smart-center-saas-53d3e.firebasestorage.app',
+            messagingSenderId: '59706619521',
+            appId: '1:59706619521:web:aba7722ddf2073fceebf80'
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // ================= المتغيرات العامة =================
+        let activeCenterId = null;
+        let currentStudentData = null;
+        let currentCenterData = null;
+        let currentGroupData = null;
+        let mergedTimelineData = [];
+        let currentFilteredData = [];
+        let availablePeriods = [];
+        let activeTimelineFilter = 'all';
+        let hasInitializedDefaultMonth = false;
+        let groupExamAverages = {};
+        let activeStudentUnsubscribe = null;
+        let activeGroupUnsubscribe = null;
+        let viewLoggedForCode = null;
+        const fallbackPhone = '01004999884';
+
+        const LS_ACTIVE_CODE = 'alfayrooz_saved_student_code';
+        const LS_SAVED_LIST = 'alfayrooz_saved_students_list';
+
+        const ARABIC_MONTHS = [
+            'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+            'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+
+        // ================= قائمة 45 ذكراً ودعاءً عشوائياً =================
+        const azkarList = [
+            'أستغفر الله العظيم وأتوب إليه',
+            'سبحان الله وبحمده، سبحان الله العظيم',
+            'اللهم صلِّ وسلم وبارك على نبينا محمد',
+            'لا حول ولا قوة إلا بالله العلي العظيم',
+            'الحمد لله حمداً كثيراً طيباً مباركاً فيه',
+            'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',
+            'سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر',
+            'لا إله إلا أنت سبحانك إني كنت من الظالمين',
+            'اللهم إنك عفو تحب العفو فاعفُ عني',
+            'ربِّ اشرح لي صدري ويسّر لي أمري',
+            'اللهم علّمنا ما ينفعنا وانفعنا بما علّمتنا وزدنا علماً',
+            'ربِّ زدني علماً وفهماً وحكمة',
+            'يا حي يا قيوم برحمتك أستغيث أصلح لي شأني كله',
+            'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم',
+            'اللهم بارك لنا في أوقاتنا وأعمارنا وأولادنا',
+            'ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار',
+            'اللهم إني أسألك علماً نافعاً ورزقاً طيباً وعملاً متقبلاً',
+            'اللهم لا سهل إلا ما جعلته سهلاً وأنت تجعل الحزن إذا شئت سهلاً',
+            'اللهم افتح لنا فتوح العارفين ووفقنا لما تحب وترضى',
+            'رضيت بالله رباً وبالإسلام ديناً وبمحمد ﷺ نبياً ورسولاً',
+            'أستغفر الله الذي لا إله إلا هو الحي القيوم وأتوب إليه',
+            'اللهم أعنّي على ذكرك وشكرك وحسن عبادتك',
+            'سبحان الله وبحمده عدد خلقه ورضا نفسه وزنة عرشه ومداد كلماته',
+            'اللهم يا مقلب القلوب ثبّت قلبي على دينك',
+            'اللهم اهدني وسددني وارزقني التوفيق والسداد',
+            'ربِّ اغفر لي ولوالديَّ وارحمهما كما ربياني صغيراً',
+            'اللهم إني أعوذ بك من الهم والحزن والعجز والكسل',
+            'اللهم اكفني بحلالك عن حرامك وأغنني بفضلك عمن سواك',
+            'اللهم اجعل القرآن العظيم ربيع قلوبنا ونور صدورنا',
+            'ربنا هب لنا من أزواجنا وذرياتنا قرة أعين واجعلنا للمتقين إماماً',
+            'بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',
+            'أعوذ بكلمات الله التامات من شر ما خلق',
+            'اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري',
+            'اللهم إني أسألك العفو والعافية في الدنيا والآخرة',
+            'اللهم ارزق أبناءنا الفهم والحفظ والتركيز والتفوق',
+            'الحمد لله الذي بنعمته تتم الصالحات',
+            'يا ذا الجلال والإكرام أكرِمنا برحمتك وفضلك',
+            'اللهم يسّر أمورنا واشرح صدورنا وبارك لنا في سعينا',
+            'ربِّ أدخلني مدخل صدق وأخرجني مخرج صدق واجعل لي من لدنك سلطاناً نصيراً',
+            'اللهم إني توكلت عليك وفوّضت أمري إليك',
+            'سبحانك اللهم وبحمدك أشهد أن لا إله إلا أنت أستغفرك وأتوب إليك',
+            'اللهم صبّ علينا الخير صبّاً ولا تجعل عيشنا كدّاً',
+            'اللهم ارزقنا حسن الخاتمة ورضاك والجنة',
+            'اللهم اجعلنا من الذاكرين الله كثيراً والذاكرات',
+            'لا إله إلا الله الملك الحق المبين'
+        ];
+
+        let azkarInterval = null;
+        let lastAzkarIndex = -1;
+
+        function getRandomAzkar() {
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * azkarList.length);
+            } while (idx === lastAzkarIndex && azkarList.length > 1);
+            lastAzkarIndex = idx;
+            return azkarList[idx];
+        }
+
+        function startAzkar() {
+            stopAzkar();
+            const el = document.getElementById('azkarText');
+            if (!el) return;
+
+            el.innerText = getRandomAzkar();
+            el.style.opacity = 1;
+
+            azkarInterval = setInterval(() => {
+                el.style.opacity = 0;
+                setTimeout(() => {
+                    el.innerText = getRandomAzkar();
+                    el.style.opacity = 1;
+                }, 300);
+            }, 2800);
+        }
+
+        function stopAzkar() {
+            if (azkarInterval) {
+                clearInterval(azkarInterval);
+                azkarInterval = null;
+            }
+        }
+
+        // ================= حفظ الأكواد وتبديل الطالب =================
+        function getSavedStudentsList() {
+            try {
+                const raw = localStorage.getItem(LS_SAVED_LIST);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveStudentToDevice(code, name) {
+            try {
+                const rememberEl = document.getElementById('rememberCodeCheckbox');
+                const shouldRemember = !rememberEl || rememberEl.checked;
+                if (!shouldRemember) return;
+
+                localStorage.setItem(LS_ACTIVE_CODE, code);
+                let list = getSavedStudentsList().filter(item => item.code !== code);
+                list.unshift({ code, name: name || `طالب ${code}` });
+                list = list.slice(0, 5);
+                localStorage.setItem(LS_SAVED_LIST, JSON.stringify(list));
+            } catch (e) {
+                console.warn('LocalStorage unavailable:', e);
+            }
+        }
+
+        function renderSavedCodesChips() {
+            const wrap = document.getElementById('savedCodesWrap');
+            const listEl = document.getElementById('savedCodesList');
+            const list = getSavedStudentsList();
+            if (!wrap || !listEl) return;
+
+            if (list.length === 0) {
+                wrap.style.display = 'none';
+                return;
+            }
+
+            wrap.style.display = 'flex';
+            listEl.innerHTML = '';
+            list.forEach(item => {
+                const chip = document.createElement('div');
+                chip.className = 'saved-code-chip';
+                chip.innerHTML = `
+                    <span onclick="quickLoginCode('${item.code}')">${item.name} (${item.code})</span>
+                    <i class="fa-solid fa-xmark chip-del" onclick="removeSavedCode('${item.code}')" title="حذف من الجهاز"></i>
+                `;
+                listEl.appendChild(chip);
+            });
+        }
+
+        window.quickLoginCode = function (code) {
+            const input = document.getElementById('studentCodeInput');
+            if (input) input.value = code;
+            loginWithCode();
+        };
+
+        window.removeSavedCode = function (code) {
+            try {
+                const list = getSavedStudentsList().filter(item => item.code !== code);
+                localStorage.setItem(LS_SAVED_LIST, JSON.stringify(list));
+                if (localStorage.getItem(LS_ACTIVE_CODE) === code) {
+                    localStorage.removeItem(LS_ACTIVE_CODE);
+                }
+            } catch {}
+            renderSavedCodesChips();
+        };
+
+        window.switchStudentAccount = function () {
+            if (activeStudentUnsubscribe) { activeStudentUnsubscribe(); activeStudentUnsubscribe = null; }
+            if (activeGroupUnsubscribe) { activeGroupUnsubscribe(); activeGroupUnsubscribe = null; }
+            currentStudentData = null;
+            currentGroupData = null;
+            groupExamAverages = {};
+            viewLoggedForCode = null;
+            hasInitializedDefaultMonth = false;
+            activeTimelineFilter = 'all';
+            try { localStorage.removeItem(LS_ACTIVE_CODE); } catch {}
+
+            const input = document.getElementById('studentCodeInput');
+            if (input) input.value = '';
+            renderSavedCodesChips();
+            switchScreen('authScreen');
+            if (input) input.focus();
+        };
+
+        // ================= التنقل بين الشاشات =================
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.add('active');
+
+            const header = document.getElementById('mainHeader');
+            const switchBtn = document.getElementById('btnHeaderSwitch');
+
+            if (screenId === 'loadingScreen') {
+                startAzkar();
+                if (header) header.style.display = 'none';
+            } else {
+                stopAzkar();
+                if (header && (screenId === 'reportScreen' || screenId === 'authScreen')) {
+                    header.style.display = 'flex';
+                }
+                if (switchBtn) {
+                    switchBtn.style.display = screenId === 'reportScreen' ? 'flex' : 'none';
+                }
+            }
+        }
+
+        window.exitAppAuth = function () {
+            if (activeStudentUnsubscribe) { activeStudentUnsubscribe(); activeStudentUnsubscribe = null; }
+            if (activeGroupUnsubscribe) { activeGroupUnsubscribe(); activeGroupUnsubscribe = null; }
+            window.location.href = 'about:blank';
+        };
+
+        window.contactMasterForCode = function () {
+            const phone = (currentCenterData && currentCenterData.teacher_phone) ? currentCenterData.teacher_phone : fallbackPhone;
+            const msg = 'السلام عليكم، أرجو إرسال كود المتابعة الخاص بالطالب للدخول على المنظومة.';
+            window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        window.forceRefreshData = async function () {
+            const icon = document.querySelector('.btn-refresh i');
+            if (icon) icon.classList.add('fa-spin');
+
+            try {
+                if (activeCenterId && currentStudentData && currentStudentData.barcode) {
+                    const snap = await getDoc(doc(db, 'centers', activeCenterId, 'students', String(currentStudentData.barcode)));
+                    if (snap.exists()) {
+                        currentStudentData = { ...snap.data(), barcode: snap.data().barcode || String(currentStudentData.barcode) };
+                        prepareReportData();
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+
+            setTimeout(() => {
+                if (icon) icon.classList.remove('fa-spin');
+                Swal.fire({
+                    toast: true,
+                    position: 'top',
+                    icon: 'success',
+                    title: 'تم تحديث البيانات',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            }, 500);
+        };
+
+        // ================= تسجيل آخر اطلاع وتأكيد ولي الأمر =================
+        async function logParentAutoView(code) {
+            if (!activeCenterId || !code || viewLoggedForCode === code) return;
+            viewLoggedForCode = code;
+            try {
+                const studentRef = doc(db, 'centers', activeCenterId, 'students', String(code));
+                await updateDoc(studentRef, {
+                    last_parent_view: new Date().toISOString(),
+                    last_parent_view_ts: serverTimestamp()
+                });
+            } catch (e) {
+                // صامت في حالة تقييد قواعد الكتابة في Firestore
+            }
+        }
+
+        function updateParentAckUI() {
+            const infoEl = document.getElementById('parentAckInfo');
+            const btnEl = document.getElementById('btnConfirmParentView');
+            if (!infoEl || !btnEl || !currentStudentData) return;
+
+            const confirmedRaw = currentStudentData.parent_confirmed_at;
+            if (confirmedRaw) {
+                const d = standardizeDate(confirmedRaw);
+                const todayKey = getDateKey(new Date());
+                const confKey = getDateKey(d);
+                if (confKey === todayKey) {
+                    infoEl.innerHTML = `<i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i> تم تأكيد اطلاعك اليوم`;
+                    btnEl.classList.add('done');
+                    btnEl.innerHTML = `<i class="fa-solid fa-check"></i> تم التأكيد`;
+                    return;
+                }
+            }
+
+            infoEl.innerHTML = `<i class="fa-solid fa-eye" style="color: var(--accent-cyan);"></i> هل اطلعت على تقرير اليوم؟`;
+            btnEl.classList.remove('done');
+            btnEl.innerHTML = `<i class="fa-solid fa-check-double"></i> تأكيد الاطلاع`;
+        }
+
+        window.confirmParentView = async function () {
+            if (!activeCenterId || !currentStudentData || !currentStudentData.barcode) return;
+            const nowIso = new Date().toISOString();
+            try {
+                const studentRef = doc(db, 'centers', activeCenterId, 'students', String(currentStudentData.barcode));
+                await updateDoc(studentRef, {
+                    last_parent_view: nowIso,
+                    parent_confirmed_at: nowIso,
+                    last_parent_view_ts: serverTimestamp()
+                });
+                currentStudentData.parent_confirmed_at = nowIso;
+                updateParentAckUI();
+                Swal.fire({
+                    toast: true,
+                    position: 'top',
+                    icon: 'success',
+                    title: 'تم تسجيل اطلاعك وإبلاغ المستر بنجاح',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            } catch (err) {
+                currentStudentData.parent_confirmed_at = nowIso;
+                updateParentAckUI();
+                Swal.fire({
+                    toast: true,
+                    position: 'top',
+                    icon: 'info',
+                    title: 'تم تأكيد الاطلاع محلياً على جهازك',
+                    timer: 1800,
+                    showConfirmButton: false
+                });
+            }
+        };
+
+        // ================= حساب متوسط وأعلى درجة في المجموعة =================
+        async function fetchGroupExamAverages(centerId, groupId) {
+            if (!centerId || !groupId) return;
+            try {
+                const q = query(
+                    collection(db, 'centers', centerId, 'students'),
+                    where('group_id', '==', groupId)
+                );
+                const snap = await getDocs(q);
+                const statsByDate = {};
+
+                snap.forEach(docSnap => {
+                    const st = docSnap.data();
+                    if (!Array.isArray(st.grades)) return;
+                    st.grades.forEach(g => {
+                        if (!g || g.status !== 'tested' || !(Number(g.max) > 0)) return;
+                        const dKey = getDateKey(standardizeDate(g.date));
+                        const gVal = Number(g.grade);
+                        const gMax = Number(g.max);
+                        const gPct = (gVal / gMax) * 100;
+
+                        if (!statsByDate[dKey]) {
+                            statsByDate[dKey] = { sumPct: 0, sumGrade: 0, max: gMax, topGrade: -1, topPct: -1, count: 0 };
+                        }
+                        statsByDate[dKey].sumPct += gPct;
+                        statsByDate[dKey].sumGrade += gVal;
+                        if (gPct > statsByDate[dKey].topPct) {
+                            statsByDate[dKey].topPct = Math.round(gPct);
+                            statsByDate[dKey].topGrade = gVal;
+                            statsByDate[dKey].max = gMax;
+                        }
+                        statsByDate[dKey].count++;
+                    });
+                });
+
+                const result = {};
+                Object.entries(statsByDate).forEach(([dKey, s]) => {
+                    if (s.count > 1) {
+                        result[dKey] = {
+                            avgPct: Math.round(s.sumPct / s.count),
+                            avgGrade: Number((s.sumGrade / s.count).toFixed(1)),
+                            topGrade: s.topGrade,
+                            topPct: s.topPct,
+                            max: s.max,
+                            count: s.count
+                        };
+                    }
+                });
+
+                groupExamAverages = result;
+                renderTimeline();
+            } catch (err) {
+                groupExamAverages = {};
+            }
+        }
+
+        // ================= عرض لوحة إعلانات المجموعة =================
+        function renderGroupAnnouncement(gData) {
+            const card = document.getElementById('groupAnnouncementCard');
+            const body = document.getElementById('groupAnnouncementBody');
+            if (!card || !body) return;
+
+            if (!gData) {
+                card.style.display = 'none';
+                return;
+            }
+
+            const lines = [];
+            const mainNotice = gData.announcement || gData.notice || gData.group_announcement;
+            if (mainNotice && String(mainNotice).trim()) {
+                lines.push(`<div>${String(mainNotice).trim()}</div>`);
+            }
+            if (gData.next_exam && String(gData.next_exam).trim()) {
+                lines.push(`<div><i class="fa-solid fa-file-pen" style="color:var(--accent-gold);"></i> <strong>الامتحان القادم:</strong> ${String(gData.next_exam).trim()}</div>`);
+            }
+            if (gData.next_hw && String(gData.next_hw).trim()) {
+                lines.push(`<div><i class="fa-solid fa-book-open" style="color:var(--accent-green);"></i> <strong>الواجب المطلوب:</strong> ${String(gData.next_hw).trim()}</div>`);
+            }
+
+            if (lines.length > 0) {
+                body.innerHTML = lines.join('');
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        }
+
+        // ================= تهيئة الصفحة عند التحميل =================
+        window.onload = async function () {
+            switchScreen('loadingScreen');
+
+            try {
+                const params = new URLSearchParams(window.location.search);
+                activeCenterId = params.get('c') || sessionStorage.getItem('activeCenterId');
+
+                if (!activeCenterId) {
+                    const snap = await getDocs(collection(db, 'centers_auth'));
+                    if (!snap.empty) {
+                        activeCenterId = snap.docs[0].id;
+                    }
+                }
+
+                if (activeCenterId) {
+                    const centerSnap = await getDoc(doc(db, 'centers_auth', activeCenterId));
+                    if (centerSnap.exists()) {
+                        currentCenterData = centerSnap.data();
+                        document.getElementById('globalTeacherName').innerText = currentCenterData.teacher_name || 'بوابة المتابعة';
+                        if (currentCenterData.teacher_photo) {
+                            document.getElementById('globalTeacherAvatar').src = currentCenterData.teacher_photo;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+
+            setTimeout(() => {
+                const params = new URLSearchParams(window.location.search);
+                const urlCode = params.get('code');
+                let savedCode = null;
+                try { savedCode = localStorage.getItem(LS_ACTIVE_CODE); } catch {}
+                const input = document.getElementById('studentCodeInput');
+
+                if (urlCode) {
+                    input.value = urlCode;
+                    loginWithCode();
+                } else if (savedCode && savedCode.length === 4) {
+                    input.value = savedCode;
+                    loginWithCode();
+                } else {
+                    renderSavedCodesChips();
+                    switchScreen('authScreen');
+                    if (input) input.focus();
+                }
+            }, 900);
+        };
+
+        document.getElementById('studentCodeInput').addEventListener('input', function () {
+            this.value = this.value.replace(/[^0-9]/g, '');
+            if (this.value.length === 4) {
+                loginWithCode();
+            }
+        });
+
+        // ================= تسجيل الدخول بالكود والمزامنة اللحظية =================
+        window.loginWithCode = async function () {
+            const code = document.getElementById('studentCodeInput').value.trim();
+            if (code.length < 4) return;
+
+            switchScreen('loadingScreen');
+
+            try {
+                const studentRef = doc(db, 'centers', activeCenterId, 'students', code);
+                if (activeStudentUnsubscribe) {
+                    activeStudentUnsubscribe();
+                    activeStudentUnsubscribe = null;
+                }
+
+                activeStudentUnsubscribe = onSnapshot(studentRef, (snap) => {
+                    if (snap.exists()) {
+                        currentStudentData = { ...snap.data(), barcode: snap.data().barcode || code };
+                        saveStudentToDevice(code, currentStudentData.student_name);
+                        logParentAutoView(code);
+
+                        if (currentStudentData.group_id) {
+                            fetchGroupExamAverages(activeCenterId, currentStudentData.group_id);
+
+                            if (activeGroupUnsubscribe) {
+                                activeGroupUnsubscribe();
+                                activeGroupUnsubscribe = null;
+                            }
+                            const groupRef = doc(db, 'centers', activeCenterId, 'groups', currentStudentData.group_id);
+                            activeGroupUnsubscribe = onSnapshot(groupRef, (gSnap) => {
+                                if (gSnap.exists()) {
+                                    currentGroupData = gSnap.data();
+                                    renderGroupAnnouncement(currentGroupData);
+                                    document.getElementById('repGradeLevel').innerText = currentGroupData.group_name || currentStudentData.group_name || 'غير محدد';
+                                    if (Array.isArray(currentGroupData.schedules) && currentGroupData.schedules.length > 0) {
+                                        document.getElementById('repStudentSchedule').innerHTML = currentGroupData.schedules.map(s => {
+                                            const t = s.time ? formatTime12h(s.time) : '';
+                                            return `<span style="color: var(--accent-gold);">${s.day || ''}</span> <span style="color: var(--accent-cyan); direction:ltr; display:inline-block;">${t}</span>`;
+                                        }).join(' | ');
+                                    } else {
+                                        document.getElementById('repStudentSchedule').innerHTML = '<span style="color:gray;">غير مسجلة</span>';
+                                    }
+                                } else {
+                                    currentGroupData = null;
+                                    renderGroupAnnouncement(null);
+                                    document.getElementById('repGradeLevel').innerText = currentStudentData.group_name || 'غير محدد';
+                                    document.getElementById('repStudentSchedule').innerHTML = '<span style="color:gray;">غير مسجلة</span>';
+                                }
+                                prepareReportData();
+                            });
+                        } else {
+                            currentGroupData = null;
+                            renderGroupAnnouncement(null);
+                            document.getElementById('repGradeLevel').innerText = currentStudentData.group_name || 'غير محدد';
+                            document.getElementById('repStudentSchedule').innerHTML = '<span style="color:gray;">غير مسجلة</span>';
+                            prepareReportData();
+                        }
+
+                        if (!document.getElementById('reportScreen').classList.contains('active')) {
+                            switchScreen('reportScreen');
+                        }
+                    } else {
+                        try { localStorage.removeItem(LS_ACTIVE_CODE); } catch {}
+                        document.getElementById('studentCodeInput').value = '';
+                        renderSavedCodesChips();
+                        switchScreen('authScreen');
+                        Swal.fire({
+                            toast: true,
+                            position: 'top',
+                            icon: 'error',
+                            title: 'عفواً، الكود غير مسجل',
+                            showConfirmButton: false,
+                            timer: 2000
+                        });
+                    }
+                }, (err) => {
+                    console.error('Firebase Auth Error:', err);
+                    document.getElementById('studentCodeInput').value = '';
+                    renderSavedCodesChips();
+                    switchScreen('authScreen');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'رفض الوصول',
+                        text: 'غير مصرح لك بالوصول أو الكود خاطئ.'
+                    });
+                });
+            } catch (err) {
+                console.error('DB Error:', err);
+                document.getElementById('studentCodeInput').value = '';
+                renderSavedCodesChips();
+                switchScreen('authScreen');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'خطأ',
+                    text: 'فشل الاتصال بقاعدة البيانات.'
+                });
+            }
+        };
+
+        // ================= دوال الوقت والتاريخ =================
+        function formatTime12h(timeStr) {
+            if (!timeStr) return '';
+            const parts = String(timeStr).split(':');
+            if (parts.length < 2) return timeStr;
+            let h = parseInt(parts[0], 10);
+            const m = parts[1];
+            const period = h >= 12 ? 'م' : 'ص';
+            h = h % 12 || 12;
+            return `${h}:${m} ${period}`;
+        }
+
+        function toWesternDigits(str) {
+            return String(str).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+        }
+
+        function standardizeDate(rawDate) {
+            if (!rawDate) return new Date();
+            if (typeof rawDate === 'object' && typeof rawDate.toDate === 'function') {
+                return rawDate.toDate();
+            }
+            if (rawDate instanceof Date) return rawDate;
+
+            const clean = toWesternDigits(rawDate).trim();
+
+            if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(clean)) {
+                const [y, m, d] = clean.split('-').map(n => parseInt(n, 10));
+                return new Date(y, m - 1, d);
+            }
+
+            if (clean.includes('/')) {
+                const parts = clean.split('/').map(n => parseInt(n, 10));
+                if (parts.length === 3) {
+                    if (parts[0] > 1000) return new Date(parts[0], parts[1] - 1, parts[2]);
+                    if (parts[2] > 1000) return new Date(parts[2], parts[1] - 1, parts[0]);
+                }
+            }
+
+            const monthMap = {
+                'يناير': 0, 'فبراير': 1, 'مارس': 2, 'أبريل': 3, 'ابريل': 3,
+                'مايو': 4, 'يونيو': 5, 'يوليو': 6, 'أغسطس': 7, 'اغسطس': 7,
+                'سبتمبر': 8, 'أكتوبر': 9, 'اكتوبر': 9, 'نوفمبر': 10, 'ديسمبر': 11
+            };
+            for (const [mName, mIdx] of Object.entries(monthMap)) {
+                if (clean.includes(mName)) {
+                    const nums = clean.match(/\d+/g);
+                    if (nums && nums.length >= 1) {
+                        const day = parseInt(nums[0], 10);
+                        const year = nums.length >= 2 ? parseInt(nums[1], 10) : new Date().getFullYear();
+                        return new Date(year, mIdx, day);
+                    }
+                }
+            }
+
+            const parsed = new Date(clean);
+            return isNaN(parsed.getTime()) ? new Date() : parsed;
+        }
+
+        function getDateKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getDisplayDate(dateObj) {
+            return dateObj.toLocaleDateString('ar-EG', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function getMonthYearLabel(dateKey) {
+            if (!dateKey) return '';
+            const parts = String(dateKey).split('-');
+            if (parts.length < 2) return dateKey;
+            const y = parts[0];
+            const mIdx = parseInt(parts[1], 10) - 1;
+            if (mIdx >= 0 && mIdx < 12) {
+                return `${ARABIC_MONTHS[mIdx]} ${y}`;
+            }
+            return dateKey;
+        }
+
+        // ================= نظام سجل الشهور والاشتراك الشهري =================
+        function getCurrentMonthKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function normalizeMonthKey(raw) {
+            if (!raw) return null;
+            const clean = toWesternDigits(raw).trim();
+
+            const isoMatch = clean.match(/^(\d{4})-(\d{1,2})/);
+            if (isoMatch) {
+                return `${isoMatch[1]}-${String(parseInt(isoMatch[2], 10)).padStart(2, '0')}`;
+            }
+
+            const slashMatch = clean.match(/^(\d{1,2})\/(\d{4})$/);
+            if (slashMatch) {
+                return `${slashMatch[2]}-${String(parseInt(slashMatch[1], 10)).padStart(2, '0')}`;
+            }
+
+            const revSlashMatch = clean.match(/^(\d{4})\/(\d{1,2})$/);
+            if (revSlashMatch) {
+                return `${revSlashMatch[1]}-${String(parseInt(revSlashMatch[2], 10)).padStart(2, '0')}`;
+            }
+
+            const monthMap = {
+                'يناير': 1, 'فبراير': 2, 'مارس': 3, 'أبريل': 4, 'ابريل': 4,
+                'مايو': 5, 'يونيو': 6, 'يوليو': 7, 'أغسطس': 8, 'اغسطس': 8,
+                'سبتمبر': 9, 'أكتوبر': 10, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12
+            };
+            for (const [mName, mNum] of Object.entries(monthMap)) {
+                if (clean.includes(mName)) {
+                    const yMatch = clean.match(/\d{4}/);
+                    const y = yMatch ? yMatch[0] : String(new Date().getFullYear());
+                    return `${y}-${String(mNum).padStart(2, '0')}`;
+                }
+            }
+
+            return null;
+        }
+
+        function buildMonthlyLedger(student) {
+            const currentKey = getCurrentMonthKey();
+            const defaultSubVal = Number(student.sub_val || 0);
+            const isExempt = student.payment_status === 'exempt';
+            const ledgerMap = new Map();
+            let hasStructuredPayments = false;
+
+            const registerEntry = (rawMonthKey, entryData) => {
+                const key = normalizeMonthKey(rawMonthKey);
+                if (!key) return;
+                hasStructuredPayments = true;
+
+                let paid = false;
+                let amount = defaultSubVal;
+                let dateText = '';
+                let note = '';
+
+                if (entryData === true || entryData === 'paid' || entryData === 'مسدد') {
+                    paid = true;
+                } else if (typeof entryData === 'string' && entryData.length >= 6 && entryData !== 'unpaid') {
+                    paid = true;
+                    dateText = entryData;
+                } else if (entryData && typeof entryData === 'object') {
+                    const st = entryData.status;
+                    paid = entryData.paid === true || st === 'paid' || st === 'مسدد' || (entryData.paid !== false && st !== 'unpaid' && Boolean(entryData.date || entryData.paidAt || entryData.paid_at || entryData.amount));
+                    if (entryData.amount !== undefined && entryData.amount !== null && entryData.amount !== '') {
+                        amount = Number(entryData.amount);
+                    }
+                    const rawD = entryData.date || entryData.paidAt || entryData.paid_at || entryData.timestamp;
+                    if (rawD) {
+                        const dObj = standardizeDate(rawD);
+                        dateText = dObj.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+                    }
+                    note = entryData.note || entryData.notes || '';
+                }
+
+                const existing = ledgerMap.get(key);
+                if (!existing || paid) {
+                    ledgerMap.set(key, {
+                        key,
+                        label: getMonthYearLabel(key),
+                        paid,
+                        exempt: isExempt,
+                        amount,
+                        dateText,
+                        note
+                    });
+                }
+            };
+
+            if (student.payments && typeof student.payments === 'object' && !Array.isArray(student.payments)) {
+                Object.entries(student.payments).forEach(([k, v]) => registerEntry(k, v));
+            }
+
+            if (Array.isArray(student.payments_history)) {
+                student.payments_history.forEach(item => {
+                    if (!item) return;
+                    const mk = item.monthKey || item.month_key || item.month || item.period || item.date;
+                    registerEntry(mk, item);
+                });
+            } else if (student.payments_history && typeof student.payments_history === 'object') {
+                Object.entries(student.payments_history).forEach(([k, v]) => registerEntry(k, v));
+            }
+
+            mergedTimelineData.forEach(item => {
+                const mk = item.sortDate ? getDateKey(item.sortDate).slice(0, 7) : null;
+                if (mk && !ledgerMap.has(mk)) {
+                    ledgerMap.set(mk, {
+                        key: mk,
+                        label: getMonthYearLabel(mk),
+                        paid: false,
+                        exempt: isExempt,
+                        amount: defaultSubVal,
+                        dateText: '',
+                        note: ''
+                    });
+                }
+            });
+
+            if (!ledgerMap.has(currentKey)) {
+                const legacyPaid = !hasStructuredPayments && student.payment_status === 'paid';
+                ledgerMap.set(currentKey, {
+                    key: currentKey,
+                    label: getMonthYearLabel(currentKey),
+                    paid: legacyPaid,
+                    exempt: isExempt,
+                    amount: defaultSubVal,
+                    dateText: '',
+                    note: ''
+                });
+            }
+
+            const entries = Array.from(ledgerMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+            const currentEntry = ledgerMap.get(currentKey);
+
+            return {
+                currentKey,
+                currentMonthName: ARABIC_MONTHS[new Date().getMonth()],
+                currentEntry,
+                entries,
+                isExempt,
+                defaultSubVal
+            };
+        }
+
+        window.openFinancialModal = function () {
+            if (!currentStudentData) return;
+            const summary = buildMonthlyLedger(currentStudentData);
+
+            const rowsHtml = summary.entries.map(m => {
+                const isCurr = m.key === summary.currentKey;
+                const currTag = isCurr ? ' <span style="color:#06b6d4; font-size:9px;">(الشهر الحالي)</span>' : '';
+
+                let badgeHtml = '';
+                if (m.exempt) {
+                    badgeHtml = `<span class="fin-badge fin-badge-exempt"><i class="fa-solid fa-star"></i> معفى</span>`;
+                } else if (m.paid) {
+                    badgeHtml = `<span class="fin-badge fin-badge-paid"><i class="fa-solid fa-check"></i> مسدد (${m.amount} ج)</span>`;
+                } else {
+                    badgeHtml = `<span class="fin-badge fin-badge-unpaid"><i class="fa-solid fa-xmark"></i> غير مسدد (${m.amount} ج)</span>`;
+                }
+
+                const subInfo = m.paid
+                    ? (m.dateText ? `تاريخ السداد: ${m.dateText}` : 'تم تأكيد السداد')
+                    : (m.exempt ? (currentStudentData.exemption_reason || 'معفى من المصروفات') : 'لم يتم تسجيل السداد بعد');
+
+                return `
+                    <div class="fin-month-row">
+                        <div class="fin-month-info">
+                            <span class="fin-month-name">${m.label}${currTag}</span>
+                            <span class="fin-month-date">${subInfo}${m.note ? ' • ' + m.note : ''}</span>
+                        </div>
+                        ${badgeHtml}
+                    </div>
+                `;
+            }).join('');
+
+            const extras = [];
+            if (summary.isExempt && currentStudentData.exemption_reason) {
+                extras.push(`<div><i class="fa-solid fa-circle-info" style="color:#fbbf24;"></i> <strong>سبب الإعفاء:</strong> ${currentStudentData.exemption_reason}</div>`);
+            }
+            if (currentStudentData.booksBill !== undefined && currentStudentData.booksBill !== null && currentStudentData.booksBill !== '') {
+                const booksVal = typeof currentStudentData.booksBill === 'object'
+                    ? (currentStudentData.booksBill.status === 'paid' || currentStudentData.booksBill.paid ? `مسددة (${currentStudentData.booksBill.amount || 0} ج)` : `غير مسددة (${currentStudentData.booksBill.amount || 0} ج)`)
+                    : `${currentStudentData.booksBill} ج`;
+                extras.push(`<div><i class="fa-solid fa-book" style="color:#38bdf8;"></i> <strong>حساب المذكرات:</strong> ${booksVal}</div>`);
+            }
+            if (currentStudentData.wallet !== undefined && currentStudentData.wallet !== null && Number(currentStudentData.wallet) !== 0) {
+                extras.push(`<div><i class="fa-solid fa-wallet" style="color:#34d399;"></i> <strong>رصيد المحفظة:</strong> ${currentStudentData.wallet} ج</div>`);
+            }
+
+            const extraHtml = extras.length > 0 ? `<div class="fin-extra-box">${extras.join('')}</div>` : '';
+
+            Swal.fire({
+                title: `<span style="font-size:15px; color:#fbbf24;"><i class="fa-solid fa-file-invoice-dollar"></i> سجل الاشتراكات الشهرية</span>`,
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">
+                        الطالب/ة: <strong style="color:#fff;">${currentStudentData.student_name || ''}</strong>
+                    </div>
+                    <div class="fin-modal-list">${rowsHtml}</div>
+                    ${extraHtml}
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        // ================= تجهيز بيانات التقرير =================
+        function prepareReportData() {
+            if (!currentStudentData) return;
+
+            document.getElementById('repStudentName').innerText = currentStudentData.student_name || '--';
+            document.getElementById('repStudentCode').innerText = currentStudentData.barcode || '--';
+
+            const phone = (currentCenterData && currentCenterData.teacher_phone) ? currentCenterData.teacher_phone : fallbackPhone;
+            const groupLabel = (currentGroupData && currentGroupData.group_name) || currentStudentData.group_name || 'غير محدد';
+
+            document.getElementById('btnContactAdmin').onclick = () => {
+                const msg = `السلام عليكم مستر، بخصوص متابعة الطالب/ة: ${currentStudentData.student_name || ''} (كود: ${currentStudentData.barcode || ''} - ${groupLabel})`;
+                window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+            };
+
+            document.getElementById('btnSendExcuse').onclick = () => openExcuseModal(phone, groupLabel);
+            renderNextSessionBanner();
+
+            // دمج السجلات حسب التاريخ
+            const grouped = {};
+            const ensureDay = (rawDate) => {
+                const dObj = standardizeDate(rawDate);
+                const key = getDateKey(dObj);
+                if (!grouped[key]) {
+                    grouped[key] = {
+                        dateKey: key,
+                        sortDate: dObj,
+                        displayDate: getDisplayDate(dObj)
+                    };
+                }
+                return grouped[key];
+            };
+
+            if (Array.isArray(currentStudentData.history)) {
+                currentStudentData.history.forEach(item => {
+                    if (!item) return;
+                    const dayObj = ensureDay(item.date);
+                    dayObj.att = item.att;
+                    dayObj.hw = item.hw;
+                    dayObj.note = item.note;
+                    dayObj.late_mins = item.late_mins || 0;
+                    if (item.lecture_title) dayObj.lecture_title = item.lecture_title;
+                });
+            }
+
+            if (Array.isArray(currentStudentData.grades)) {
+                currentStudentData.grades.forEach(item => {
+                    if (!item) return;
+                    const dayObj = ensureDay(item.date);
+                    dayObj.exam = {
+                        type: item.type,
+                        status: item.status,
+                        grade: item.grade,
+                        max: item.max,
+                        group_avg: item.group_avg
+                    };
+                });
+            }
+
+            if (Array.isArray(currentStudentData.behaviors)) {
+                currentStudentData.behaviors.forEach(item => {
+                    if (!item) return;
+                    const dayObj = ensureDay(item.date);
+                    if (Array.isArray(item.positive) && item.positive.length > 0) dayObj.positive = item.positive;
+                    if (Array.isArray(item.negative) && item.negative.length > 0) dayObj.negative = item.negative;
+                    if (item.notes && !dayObj.note) dayObj.note = item.notes;
+                });
+            }
+
+            mergedTimelineData = Object.values(grouped).sort((a, b) => b.sortDate - a.sortDate);
+
+            // تحديث بطاقة الاشتراك الشهري
+            const finSummary = buildMonthlyLedger(currentStudentData);
+            const finLabelEl = document.getElementById('repFinancialLabel');
+            const finStatusEl = document.getElementById('repFinancialStatus');
+
+            if (finLabelEl) {
+                finLabelEl.innerText = `اشتراك شهر ${finSummary.currentMonthName}`;
+            }
+
+            if (finSummary.isExempt) {
+                finStatusEl.innerHTML = `<span class="fin-exempt">معفى من المصروفات</span>`;
+            } else if (finSummary.currentEntry && finSummary.currentEntry.paid) {
+                const amt = finSummary.currentEntry.amount || finSummary.defaultSubVal;
+                finStatusEl.innerHTML = `<span class="fin-paid">مسدد (${amt} ج)</span>`;
+            } else {
+                const amt = finSummary.defaultSubVal;
+                finStatusEl.innerHTML = `<span class="fin-unpaid">لم يسدد (${amt} ج)</span>`;
+            }
+
+            // تعبئة فلتر الشهور (مع ضمان وجود الشهر الحالي واختياره افتراضياً)
+            const monthSelect = document.getElementById('monthSelector');
+            const topMonthSelect = document.getElementById('topMonthSelector');
+            const prevSelection = monthSelect.value;
+
+            const currentMonthKey = getCurrentMonthKey();
+            const currentMonthLabel = getMonthYearLabel(currentMonthKey);
+
+            const monthKeysSet = new Set([currentMonthKey]);
+            mergedTimelineData.forEach(item => {
+                if (item.dateKey) monthKeysSet.add(item.dateKey.slice(0, 7));
+            });
+
+            const sortedMonthKeys = Array.from(monthKeysSet).sort((a, b) => b.localeCompare(a));
+            availablePeriods = sortedMonthKeys.map(k => getMonthYearLabel(k));
+
+            const buildOptionsHtml = () => {
+                let html = '';
+                availablePeriods.forEach(label => {
+                    const tag = label === currentMonthLabel ? ' (الحالي)' : '';
+                    html += `<option value="${label}">${label}${tag}</option>`;
+                });
+                html += `<option value="all">كل السجلات المتاحة</option>`;
+                return html;
+            };
+
+            const optionsHtml = buildOptionsHtml();
+            monthSelect.innerHTML = optionsHtml;
+            if (topMonthSelect) topMonthSelect.innerHTML = optionsHtml;
+
+            let targetValue = currentMonthLabel;
+            if (hasInitializedDefaultMonth && (prevSelection === 'all' || availablePeriods.includes(prevSelection))) {
+                targetValue = prevSelection;
+            } else {
+                hasInitializedDefaultMonth = true;
+            }
+
+            monthSelect.value = targetValue;
+            if (topMonthSelect) topMonthSelect.value = targetValue;
+
+            updatePeriodBarUI();
+            updateParentAckUI();
+            renderTimeline();
+        }
+
+        // ================= التحكم التفاعلي في الشهور والفترات =================
+        function updatePeriodBarUI() {
+            const val = document.getElementById('monthSelector').value;
+            const topSel = document.getElementById('topMonthSelector');
+            const titleEl = document.getElementById('activePeriodTitle');
+            const btnAll = document.getElementById('btnToggleAllRecords');
+            const btnPrev = document.getElementById('btnPrevMonth');
+            const btnNext = document.getElementById('btnNextMonth');
+
+            if (topSel && topSel.value !== val) topSel.value = val;
+
+            if (titleEl) {
+                titleEl.innerHTML = val === 'all'
+                    ? '<i class="fa-solid fa-layer-group"></i> إحصائيات كل السجلات المتاحة'
+                    : `<i class="fa-regular fa-calendar-check"></i> إحصائيات شهر ${val}`;
+            }
+
+            if (btnAll) {
+                if (val === 'all') {
+                    btnAll.classList.add('active');
+                    btnAll.innerText = 'الشهر الحالي';
+                } else {
+                    btnAll.classList.remove('active');
+                    btnAll.innerText = 'كل السجلات';
+                }
+            }
+
+            const idx = availablePeriods.indexOf(val);
+            if (btnPrev) btnPrev.disabled = (val === 'all' ? availablePeriods.length <= 1 : idx === -1 || idx >= availablePeriods.length - 1);
+            if (btnNext) btnNext.disabled = (val === 'all' || idx <= 0);
+        }
+
+        window.onPeriodSelectionChange = function (val) {
+            const mSel = document.getElementById('monthSelector');
+            const tSel = document.getElementById('topMonthSelector');
+            if (mSel) mSel.value = val;
+            if (tSel) tSel.value = val;
+            updatePeriodBarUI();
+            renderTimeline();
+        };
+
+        window.stepPeriod = function (direction) {
+            if (!availablePeriods.length) return;
+            const currentVal = document.getElementById('monthSelector').value;
+            let idx = availablePeriods.indexOf(currentVal);
+            if (idx === -1) idx = 0;
+
+            const nextIdx = idx + direction;
+            if (nextIdx >= 0 && nextIdx < availablePeriods.length) {
+                onPeriodSelectionChange(availablePeriods[nextIdx]);
+            }
+        };
+
+        window.toggleAllRecordsPeriod = function () {
+            const currentVal = document.getElementById('monthSelector').value;
+            const currentMonthLabel = getMonthYearLabel(getCurrentMonthKey());
+            onPeriodSelectionChange(currentVal === 'all' ? currentMonthLabel : 'all');
+        };
+
+        window.setTimelineQuickFilter = function (filterType) {
+            activeTimelineFilter = filterType;
+            document.querySelectorAll('#tlQuickFilters .qf-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filterType);
+            });
+            renderTimeline();
+        };
+
+        // ================= ربط اليوم بميعاد الحصة تلقائياً =================
+        function normalizeArabicDay(dayStr) {
+            return String(dayStr || '')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/^ال/, '')
+                .trim();
+        }
+
+        function getSessionTimeForDate(dateObj, item) {
+            if (item && item.time) return formatTime12h(item.time);
+            if (!dateObj || !currentGroupData || !Array.isArray(currentGroupData.schedules)) {
+                return 'حسب جدول المجموعة';
+            }
+            const dayNames = ['احد', 'اثنين', 'ثلاثاء', 'اربعاء', 'خميس', 'جمعه', 'سبت'];
+            const targetDay = dayNames[dateObj.getDay()];
+            const match = currentGroupData.schedules.find(s => normalizeArabicDay(s.day) === targetDay);
+            if (match && match.time) {
+                return `الساعة ${formatTime12h(match.time)}`;
+            }
+            return 'حصة إضافية';
+        }
+
+        function getActivePeriodText() {
+            const val = document.getElementById('monthSelector').value;
+            return val === 'all' ? 'كل السجلات المتاحة' : `شهر ${val}`;
+        }
+
+        // ================= النوافذ التفاعلية (الحضور / الغياب / الامتحانات / الواجب) =================
+        window.openAttendanceModal = function () {
+            const rows = currentFilteredData.filter(i => i.att === 'present' || i.att === 'late');
+            const totalAtt = currentFilteredData.filter(i => ['present', 'late', 'absent', 'excused'].includes(i.att)).length;
+            const pct = totalAtt > 0 ? Math.round((rows.length / totalAtt) * 100) : 0;
+
+            const listHtml = rows.length === 0
+                ? '<div class="empty-timeline">لم يتم تسجيل أي حضور في هذه الفترة.</div>'
+                : rows.map(item => {
+                    const timeTxt = getSessionTimeForDate(item.sortDate, item);
+                    const badge = item.att === 'late'
+                        ? `<span class="fin-badge fin-badge-exempt">تأخير ${item.late_mins ? item.late_mins + ' د' : ''}</span>`
+                        : `<span class="fin-badge fin-badge-paid"><i class="fa-solid fa-check"></i> حضور</span>`;
+                    return `
+                        <div class="detail-row">
+                            <div class="detail-row-info">
+                                <span class="detail-row-title">${item.displayDate}</span>
+                                <span class="detail-row-sub">${item.lecture_title ? `<strong style="color:#fbbf24;">📚 ${item.lecture_title}</strong> • ` : ''}<i class="fa-regular fa-clock"></i> ${timeTxt}${item.note ? ' • ' + item.note : ''}</span>
+                            </div>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+            Swal.fire({
+                title: `<span style="font-size:15px; color:#34d399;"><i class="fa-solid fa-user-check"></i> سجل أيام الحضور</span>`,
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">
+                        ${getActivePeriodText()} • <strong style="color:#fff;">${rows.length} من ${totalAtt} (${pct}%)</strong>
+                    </div>
+                    <div class="detail-modal-list">${listHtml}</div>
+                    ${rows.length > 0 ? `
+                        <div class="detail-modal-actions">
+                            <button class="dm-btn dm-btn-print" onclick="printCustomSheet('attendance')">
+                                <i class="fa-solid fa-print"></i> طباعة سجل الحضور
+                            </button>
+                        </div>
+                    ` : ''}
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        window.openAbsenceModal = function () {
+            const rows = currentFilteredData.filter(i => i.att === 'absent' || i.att === 'excused');
+            const totalAtt = currentFilteredData.filter(i => ['present', 'late', 'absent', 'excused'].includes(i.att)).length;
+            const pct = totalAtt > 0 ? Math.round((rows.length / totalAtt) * 100) : 0;
+
+            const listHtml = rows.length === 0
+                ? '<div class="empty-timeline" style="color:#34d399;">ممتاز! لا توجد أيام غياب مسجلة في هذه الفترة.</div>'
+                : rows.map(item => {
+                    const timeTxt = getSessionTimeForDate(item.sortDate, item);
+                    const badge = item.att === 'excused'
+                        ? `<span class="fin-badge fin-badge-exempt">غياب بعذر</span>`
+                        : `<span class="fin-badge fin-badge-unpaid"><i class="fa-solid fa-xmark"></i> غياب</span>`;
+                    return `
+                        <div class="detail-row">
+                            <div class="detail-row-info">
+                                <span class="detail-row-title">${item.displayDate}</span>
+                                <span class="detail-row-sub"><i class="fa-regular fa-clock"></i> ${timeTxt}${item.note ? ' • ' + item.note : ''}</span>
+                            </div>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+            Swal.fire({
+                title: `<span style="font-size:15px; color:#f87171;"><i class="fa-solid fa-user-xmark"></i> سجل أيام الغياب</span>`,
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">
+                        ${getActivePeriodText()} • <strong style="color:#fca5a5;">${rows.length} غياب من ${totalAtt} (${pct}%)</strong>
+                    </div>
+                    <div class="detail-modal-list">${listHtml}</div>
+                    ${rows.length > 0 ? `
+                        <div class="detail-modal-actions">
+                            <button class="dm-btn dm-btn-print" onclick="printCustomSheet('absence')">
+                                <i class="fa-solid fa-print"></i> طباعة كشف الغياب
+                            </button>
+                            <button class="dm-btn dm-btn-wa" onclick="shareAbsenceWhatsApp()">
+                                <i class="fa-brands fa-whatsapp"></i> مشاركة واتساب
+                            </button>
+                        </div>
+                    ` : ''}
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        let lastComputedStats = { attPerc: 0, avgGrade: 0, hwPerc: 0, overallScore: 0 };
+
+        // ================= شريط الحصة القادمة التلقائي =================
+        function renderNextSessionBanner() {
+            const banner = document.getElementById('nextSessionBanner');
+            if (!banner) return;
+
+            if (!currentGroupData || !Array.isArray(currentGroupData.schedules) || currentGroupData.schedules.length === 0) {
+                banner.style.display = 'none';
+                return;
+            }
+
+            const dayIndexMap = { 'احد': 0, 'اثنين': 1, 'ثلاثاء': 2, 'اربعاء': 3, 'خميس': 4, 'جمعه': 5, 'سبت': 6 };
+            const now = new Date();
+            const nowDay = now.getDay();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+
+            let best = null;
+            currentGroupData.schedules.forEach(s => {
+                const norm = normalizeArabicDay(s.day);
+                if (dayIndexMap[norm] === undefined) return;
+                const targetDay = dayIndexMap[norm];
+
+                let sessMins = 18 * 60;
+                if (s.time && String(s.time).includes(':')) {
+                    const [hh, mm] = String(s.time).split(':').map(n => parseInt(n, 10));
+                    if (!isNaN(hh)) sessMins = hh * 60 + (isNaN(mm) ? 0 : mm);
+                }
+
+                let diffDays = (targetDay - nowDay + 7) % 7;
+                if (diffDays === 0 && (sessMins + 60) < nowMins) {
+                    diffDays = 7;
+                }
+
+                const score = diffDays * 1440 + sessMins;
+                if (!best || score < best.score) {
+                    best = {
+                        day: s.day,
+                        timeTxt: s.time ? formatTime12h(s.time) : '',
+                        diffDays,
+                        score
+                    };
+                }
+            });
+
+            if (!best) {
+                banner.style.display = 'none';
+                return;
+            }
+
+            let relLabel = `بعد ${best.diffDays} أيام`;
+            if (best.diffDays === 0) relLabel = 'اليوم';
+            else if (best.diffDays === 1) relLabel = 'غداً';
+            else if (best.diffDays === 2) relLabel = 'بعد يومين';
+
+            banner.innerHTML = `
+                <span><i class="fa-regular fa-clock" style="color:var(--accent-green);"></i> الحصة القادمة: <strong style="color:var(--accent-gold);">${best.day}</strong>${best.timeTxt ? ` الساعة <strong style="color:var(--accent-cyan); direction:ltr; display:inline-block;">${best.timeTxt}</strong>` : ''}</span>
+                <span class="ns-tag">${relLabel}</span>
+            `;
+            banner.style.display = 'flex';
+        }
+
+        // ================= نافذة إبلاغ الغياب بعذر المطورة =================
+        function openExcuseModal(phone, groupLabel) {
+            const todayIso = getDateKey(new Date());
+            Swal.fire({
+                title: '<span style="font-size:15px; color:#fbbf24;"><i class="fa-solid fa-envelope-open-text"></i> إبلاغ غياب بعذر</span>',
+                html: `
+                    <div class="excuse-form-wrap">
+                        <div>
+                            <label class="excuse-lbl">موعد الحصة:</label>
+                            <select id="excuseDateMode" class="excuse-input" onchange="document.getElementById('excuseCustomDate').style.display = this.value === 'custom' ? 'block' : 'none'">
+                                <option value="today">حصة اليوم</option>
+                                <option value="tomorrow">حصة غداً</option>
+                                <option value="custom">تحديد تاريخ آخر</option>
+                            </select>
+                            <input type="date" id="excuseCustomDate" class="excuse-input" value="${todayIso}" style="display:none; margin-top:6px;">
+                        </div>
+                        <div>
+                            <label class="excuse-lbl">سبب الغياب:</label>
+                            <select id="excuseReasonSelect" class="excuse-input">
+                                <option value="ظرف مرضي">ظرف مرضي</option>
+                                <option value="ظرف عائلي طارئ">ظرف عائلي طارئ</option>
+                                <option value="سفر">سفر</option>
+                                <option value="امتحان أو نشاط مدرسي">امتحان أو نشاط مدرسي</option>
+                                <option value="سبب آخر">سبب آخر</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="excuse-lbl">ملاحظات إضافية (اختياري):</label>
+                            <textarea id="excuseExtraNote" class="excuse-input" rows="2" placeholder="اكتب أي تفاصيل إضافية للمستر..."></textarea>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-brands fa-whatsapp"></i> إرسال للمستر',
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#10b981',
+                background: '#161e2e',
+                color: '#f8fafc',
+                preConfirm: () => {
+                    const mode = document.getElementById('excuseDateMode').value;
+                    const reason = document.getElementById('excuseReasonSelect').value;
+                    const note = document.getElementById('excuseExtraNote').value.trim();
+
+                    let targetDate = new Date();
+                    if (mode === 'tomorrow') {
+                        targetDate.setDate(targetDate.getDate() + 1);
+                    } else if (mode === 'custom') {
+                        const customVal = document.getElementById('excuseCustomDate').value;
+                        if (customVal) targetDate = standardizeDate(customVal);
+                    }
+
+                    return { dateLabel: getDisplayDate(targetDate), reason, note };
+                }
+            }).then(res => {
+                if (!res.isConfirmed || !res.value) return;
+                const { dateLabel, reason, note } = res.value;
+                let msg = `السلام عليكم مستر، أعتذر عن حضور الطالب/ة:\n• الاسم: ${currentStudentData.student_name || ''}\n• الكود: ${currentStudentData.barcode || ''}\n• المجموعة: ${groupLabel}\n• تاريخ الحصة: ${dateLabel}\n• السبب: ${reason}`;
+                if (note) msg += `\n• تفاصيل إضافية: ${note}`;
+                window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+            });
+        }
+
+        // ================= نافذة ملخص السلوك والملاحظات =================
+        window.openBehaviorModal = function () {
+            const rows = currentFilteredData.filter(i =>
+                (Array.isArray(i.positive) && i.positive.length > 0) ||
+                (Array.isArray(i.negative) && i.negative.length > 0) ||
+                (i.note && String(i.note).trim() !== '')
+            );
+
+            const listHtml = rows.length === 0
+                ? '<div class="empty-timeline">لا توجد ملاحظات سلوكية أو تعليقات مسجلة في هذه الفترة.</div>'
+                : rows.map(item => {
+                    const posHtml = (Array.isArray(item.positive) && item.positive.length)
+                        ? `<div style="color:#34d399; font-size:10px; font-weight:800; margin-top:3px;">✔ ${item.positive.map(cleanBehaviorText).join(' | ')}</div>` : '';
+                    const negHtml = (Array.isArray(item.negative) && item.negative.length)
+                        ? `<div style="color:#f87171; font-size:10px; font-weight:800; margin-top:3px;">✖ ${item.negative.map(cleanBehaviorText).join(' | ')}</div>` : '';
+                    const noteHtml = item.note
+                        ? `<div style="color:#38bdf8; font-size:10px; font-weight:700; margin-top:3px;"><i class="fa-regular fa-comment-dots"></i> ${item.note}</div>` : '';
+                    return `
+                        <div class="detail-row" style="flex-direction:column; align-items:flex-start;">
+                            <span class="detail-row-title">${item.displayDate}</span>
+                            ${posHtml}${negHtml}${noteHtml}
+                        </div>
+                    `;
+                }).join('');
+
+            Swal.fire({
+                title: '<span style="font-size:15px; color:#fbbf24;"><i class="fa-solid fa-user-shield"></i> سجل السلوك والملاحظات</span>',
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">${getActivePeriodText()}</div>
+                    <div class="detail-modal-list">${listHtml}</div>
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        // ================= مولد شهادة التفوق الفورية (صورة جاهزة للمشاركة) =================
+        window.openExcellenceCertificate = async function () {
+            if (!currentStudentData) return;
+            try { await document.fonts.ready; } catch {}
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 1080;
+            canvas.height = 760;
+            const ctx = canvas.getContext('2d');
+            ctx.direction = 'rtl';
+
+            // خلفية فخمة متدرجة
+            const bgGrad = ctx.createLinearGradient(0, 0, 1080, 760);
+            bgGrad.addColorStop(0, '#0b1120');
+            bgGrad.addColorStop(0.5, '#132038');
+            bgGrad.addColorStop(1, '#0b1120');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 1080, 760);
+
+            // الإطار الذهبي المزدوج
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(28, 28, 1024, 704);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(44, 44, 992, 672);
+
+            const teacherName = (currentCenterData && currentCenterData.teacher_name) ? currentCenterData.teacher_name : 'بوابة المتابعة الإلكترونية';
+            const groupName = (currentGroupData && currentGroupData.group_name) || currentStudentData.group_name || '';
+            const periodTxt = getActivePeriodText();
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '800 26px Cairo, sans-serif';
+            ctx.fillText(teacherName, 540, 108);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '900 52px Cairo, sans-serif';
+            ctx.fillText('شهادة تفوق وتميّز', 540, 185);
+
+            // خط فاصل ذهبي
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(320, 212);
+            ctx.lineTo(760, 212);
+            ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 26px Cairo, sans-serif';
+            ctx.fillText('تُمنح هذه الشهادة تقديراً للطالب/ة المتميز/ة', 540, 270);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 48px Cairo, sans-serif';
+            ctx.fillText(currentStudentData.student_name || '', 540, 345);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '700 22px Cairo, sans-serif';
+            ctx.fillText(`المجموعة: ${groupName}   •   الفترة: ${periodTxt}`, 540, 400);
+
+            // 3 بطاقات للإنجاز
+            const cards = [
+                { lbl: 'نسبة الحضور', val: `${lastComputedStats.attPerc}%`, color: '#34d399', x: 760 },
+                { lbl: 'معدل الدرجات', val: `${lastComputedStats.avgGrade}%`, color: '#fbbf24', x: 540 },
+                { lbl: 'التقييم العام', val: `${lastComputedStats.overallScore}%`, color: '#38bdf8', x: 320 }
+            ];
+            cards.forEach(c => {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.strokeStyle = c.color;
+                ctx.lineWidth = 2;
+                ctx.fillRect(c.x - 95, 438, 190, 92);
+                ctx.strokeRect(c.x - 95, 438, 190, 92);
+                ctx.fillStyle = c.color;
+                ctx.font = '900 32px Cairo, sans-serif';
+                ctx.fillText(c.val, c.x, 482);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '700 18px Cairo, sans-serif';
+                ctx.fillText(c.lbl, c.x, 514);
+            });
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '700 22px Cairo, sans-serif';
+            ctx.fillText('تقديراً لالتزامه وتفوقه العلمي، متمنين له دوام النجاح والتفوق', 540, 588);
+
+            // التذييل والتوقيع
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '800 22px Cairo, sans-serif';
+            ctx.fillText(`إشراف وتوقيع: ${teacherName}`, 760, 668);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '700 19px Cairo, sans-serif';
+            ctx.fillText(`التاريخ: ${getDisplayDate(new Date())}`, 300, 668);
+
+            const dataUrl = canvas.toDataURL('image/png');
+            window._lastCertDataUrl = dataUrl;
+
+            Swal.fire({
+                title: '<span style="font-size:15px; color:#fbbf24;"><i class="fa-solid fa-trophy"></i> شهادة التفوق جاهزة</span>',
+                html: `
+                    <img src="${dataUrl}" style="width:100%; border-radius:8px; border:1px solid #fbbf24; margin-bottom:10px;" alt="شهادة تفوق">
+                    <div class="detail-modal-actions">
+                        <button class="dm-btn dm-btn-print" onclick="downloadExcellenceCert()">
+                            <i class="fa-solid fa-download"></i> حفظ الصورة
+                        </button>
+                        <button class="dm-btn dm-btn-wa" onclick="shareExcellenceCert()">
+                            <i class="fa-solid fa-share-nodes"></i> مشاركة
+                        </button>
+                    </div>
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        window.downloadExcellenceCert = function () {
+            if (!window._lastCertDataUrl) return;
+            const link = document.createElement('a');
+            link.href = window._lastCertDataUrl;
+            link.download = `شهادة-تفوق-${(currentStudentData && currentStudentData.student_name) || 'طالب'}.png`;
+            link.click();
+        };
+
+        window.shareExcellenceCert = async function () {
+            if (!window._lastCertDataUrl) return;
+            try {
+                const res = await fetch(window._lastCertDataUrl);
+                const blob = await res.blob();
+                const file = new File([blob], 'excellence-certificate.png', { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'شهادة تفوق وتميّز',
+                        text: `شهادة تفوق الطالب/ة ${currentStudentData.student_name || ''}`
+                    });
+                    return;
+                }
+            } catch {}
+            window.downloadExcellenceCert();
+        };
+
+        window.openExamsModal = function () {
+            const rows = currentFilteredData.filter(i => i.exam);
+            const listHtml = rows.length === 0
+                ? '<div class="empty-timeline">لا توجد امتحانات مسجلة في هذه الفترة.</div>'
+                : rows.map(item => {
+                    let badge = '';
+                    let sub = '';
+                    if (item.exam.status === 'tested' && Number(item.exam.max) > 0) {
+                        const pct = Math.round((Number(item.exam.grade) / Number(item.exam.max)) * 100);
+                        const cls = pct >= 85 ? 'fin-badge-paid' : (pct >= 60 ? 'fin-badge-exempt' : 'fin-badge-unpaid');
+                        badge = `<span class="fin-badge ${cls}" style="direction:ltr;">${item.exam.grade}/${item.exam.max} (${pct}%)</span>`;
+                        const gInfo = groupExamAverages[item.dateKey];
+                        const avgTxt = item.exam.group_avg || (gInfo ? gInfo.avgPct + '%' : '');
+                        const topTxt = (gInfo && gInfo.topGrade >= 0) ? `أعلى درجة: ${gInfo.topGrade}/${gInfo.max}` : '';
+                        const parts = [];
+                        if (avgTxt) parts.push(`متوسط المجموعة: ${avgTxt}`);
+                        if (topTxt) parts.push(topTxt);
+                        sub = parts.length > 0 ? parts.join(' • ') : (item.exam.type || 'امتحان حصة');
+                    } else if (item.exam.status === 'absent') {
+                        badge = `<span class="fin-badge fin-badge-unpaid">0% (لم يحضر)</span>`;
+                        sub = 'تم احتساب الدرجة صفر لعدم الحضور';
+                    } else {
+                        badge = `<span class="fin-badge fin-badge-exempt">إعفاء</span>`;
+                        sub = 'لا يدخل في حساب المتوسط';
+                    }
+                    return `
+                        <div class="detail-row">
+                            <div class="detail-row-info">
+                                <span class="detail-row-title">${item.displayDate}</span>
+                                <span class="detail-row-sub">${sub}</span>
+                            </div>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+            Swal.fire({
+                title: `<span style="font-size:15px; color:#fbbf24;"><i class="fa-solid fa-file-signature"></i> كشف درجات الامتحانات</span>`,
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">${getActivePeriodText()}</div>
+                    <div class="detail-modal-list">${listHtml}</div>
+                    ${rows.length > 0 ? `
+                        <div class="detail-modal-actions">
+                            <button class="dm-btn dm-btn-print" onclick="printCustomSheet('exams')">
+                                <i class="fa-solid fa-print"></i> طباعة كشف الدرجات
+                            </button>
+                        </div>
+                    ` : ''}
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        window.openHomeworkModal = function () {
+            const rows = currentFilteredData.filter(i => ['done', 'incomplete', 'not_done'].includes(i.hw));
+            const listHtml = rows.length === 0
+                ? '<div class="empty-timeline">لا توجد واجبات مسجلة في هذه الفترة.</div>'
+                : rows.map(item => {
+                    let badge = '';
+                    if (item.hw === 'done') badge = `<span class="fin-badge fin-badge-paid"><i class="fa-solid fa-check"></i> مكتمل</span>`;
+                    else if (item.hw === 'incomplete') badge = `<span class="fin-badge fin-badge-exempt">ناقص (50%)</span>`;
+                    else badge = `<span class="fin-badge fin-badge-unpaid"><i class="fa-solid fa-xmark"></i> لم يسلم</span>`;
+                    return `
+                        <div class="detail-row">
+                            <div class="detail-row-info">
+                                <span class="detail-row-title">${item.displayDate}</span>
+                                <span class="detail-row-sub">${item.note || 'تقييم واجب الحصة'}</span>
+                            </div>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+            Swal.fire({
+                title: `<span style="font-size:15px; color:#c084fc;"><i class="fa-solid fa-book-open"></i> سجل الواجبات</span>`,
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">${getActivePeriodText()}</div>
+                    <div class="detail-modal-list">${listHtml}</div>
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        // ================= مشاركة سجل الغياب عبر واتساب =================
+        window.shareAbsenceWhatsApp = function () {
+            const rows = currentFilteredData.filter(i => i.att === 'absent' || i.att === 'excused');
+            if (!rows.length || !currentStudentData) return;
+            const groupName = (currentGroupData && currentGroupData.group_name) || currentStudentData.group_name || 'غير محدد';
+            const lines = rows.map((item, idx) => {
+                const timeTxt = getSessionTimeForDate(item.sortDate, item);
+                const statusTxt = item.att === 'excused' ? 'غياب بعذر' : 'غياب';
+                return `${idx + 1}- ${item.displayDate} (${timeTxt}) - ${statusTxt}`;
+            }).join('\n');
+
+            const text = `كشف غياب الطالب/ة: ${currentStudentData.student_name || ''}\nالمجموعة: ${groupName}\nالفترة: ${getActivePeriodText()}\nإجمالي الغياب: ${rows.length} حصة\n\n${lines}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        };
+
+        // ================= خيارات الطباعة والطباعة المخصصة (أبيض وأسود) =================
+        window.addEventListener('afterprint', () => {
+            document.body.classList.remove('printing-custom-sheet');
+        });
+
+        window.openPrintOptions = function () {
+            Swal.fire({
+                title: '<span style="font-size:15px; color:#38bdf8;"><i class="fa-solid fa-print"></i> اختر نوع الطباعة</span>',
+                html: `
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                        <button class="dm-btn dm-btn-print" onclick="Swal.close(); setTimeout(() => window.print(), 200);">
+                            <i class="fa-solid fa-file-lines"></i> طباعة التقرير الشامل بالكامل
+                        </button>
+                        <button class="dm-btn" style="background:#ef4444; color:#fff;" onclick="printCustomSheet('absence')">
+                            <i class="fa-solid fa-user-xmark"></i> طباعة كشف الغياب والمواعيد فقط
+                        </button>
+                        <button class="dm-btn" style="background:#f59e0b; color:#000;" onclick="printCustomSheet('summary')">
+                            <i class="fa-solid fa-clipboard-list"></i> طباعة كشف الغياب والامتحانات معاً
+                        </button>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'إلغاء',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        window.printCustomSheet = function (mode) {
+            if (!currentStudentData) return;
+            Swal.close();
+
+            const teacherName = (currentCenterData && currentCenterData.teacher_name) ? currentCenterData.teacher_name : 'بوابة المتابعة الإلكترونية';
+            const groupName = (currentGroupData && currentGroupData.group_name) || currentStudentData.group_name || 'غير محدد';
+            const scheduleText = (currentGroupData && Array.isArray(currentGroupData.schedules) && currentGroupData.schedules.length)
+                ? currentGroupData.schedules.map(s => `${s.day || ''} ${s.time ? formatTime12h(s.time) : ''}`).join(' | ')
+                : 'غير مسجلة';
+
+            const titles = {
+                absence: 'كشف سجل غياب الطالب ومواعيد الحصص',
+                attendance: 'كشف سجل حضور الطالب',
+                exams: 'كشف درجات الامتحانات',
+                summary: 'كشف الغياب ودرجات الامتحانات'
+            };
+
+            let bodySections = '';
+
+            if (mode === 'absence' || mode === 'summary') {
+                const absRows = currentFilteredData.filter(i => i.att === 'absent' || i.att === 'excused');
+                const trs = absRows.length === 0
+                    ? '<tr><td colspan="5">لا توجد أيام غياب مسجلة في هذه الفترة</td></tr>'
+                    : absRows.map((item, idx) => `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${item.displayDate}</td>
+                            <td>${getSessionTimeForDate(item.sortDate, item)}</td>
+                            <td>${item.att === 'excused' ? 'غياب بعذر' : 'غياب'}</td>
+                            <td>${item.note || '-'}</td>
+                        </tr>
+                    `).join('');
+                bodySections += `
+                    <div class="cpa-section-title">سجل أيام الغياب (الإجمالي: ${absRows.length})</div>
+                    <table class="cpa-table">
+                        <thead><tr><th>م</th><th>اليوم والتاريخ</th><th>ميعاد الحصة</th><th>الحالة</th><th>ملاحظات</th></tr></thead>
+                        <tbody>${trs}</tbody>
+                    </table>
+                `;
+            }
+
+            if (mode === 'attendance') {
+                const attRows = currentFilteredData.filter(i => i.att === 'present' || i.att === 'late');
+                const trs = attRows.length === 0
+                    ? '<tr><td colspan="5">لا توجد أيام حضور مسجلة في هذه الفترة</td></tr>'
+                    : attRows.map((item, idx) => `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${item.displayDate}</td>
+                            <td>${getSessionTimeForDate(item.sortDate, item)}</td>
+                            <td>${item.att === 'late' ? 'تأخير ' + (item.late_mins || '') + ' د' : 'حضور'}</td>
+                            <td>${item.note || '-'}</td>
+                        </tr>
+                    `).join('');
+                bodySections += `
+                    <div class="cpa-section-title">سجل أيام الحضور (الإجمالي: ${attRows.length})</div>
+                    <table class="cpa-table">
+                        <thead><tr><th>م</th><th>اليوم والتاريخ</th><th>ميعاد الحصة</th><th>الحالة</th><th>ملاحظات</th></tr></thead>
+                        <tbody>${trs}</tbody>
+                    </table>
+                `;
+            }
+
+            if (mode === 'exams' || mode === 'summary') {
+                const exRows = currentFilteredData.filter(i => i.exam);
+                const trs = exRows.length === 0
+                    ? '<tr><td colspan="5">لا توجد امتحانات مسجلة في هذه الفترة</td></tr>'
+                    : exRows.map((item, idx) => {
+                        let gradeCell = '-';
+                        let pctCell = '-';
+                        let statusCell = 'إعفاء';
+                        if (item.exam.status === 'tested' && Number(item.exam.max) > 0) {
+                            gradeCell = `${item.exam.grade} / ${item.exam.max}`;
+                            pctCell = `${Math.round((Number(item.exam.grade) / Number(item.exam.max)) * 100)}%`;
+                            statusCell = 'تم الامتحان';
+                        } else if (item.exam.status === 'absent') {
+                            gradeCell = '0';
+                            pctCell = '0%';
+                            statusCell = 'لم يحضر الامتحان';
+                        }
+                        return `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${item.displayDate}</td>
+                                <td>${gradeCell}</td>
+                                <td>${pctCell}</td>
+                                <td>${statusCell}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                bodySections += `
+                    <div class="cpa-section-title">كشف الامتحانات (الإجمالي: ${exRows.length})</div>
+                    <table class="cpa-table">
+                        <thead><tr><th>م</th><th>التاريخ</th><th>الدرجة</th><th>النسبة</th><th>الحالة</th></tr></thead>
+                        <tbody>${trs}</tbody>
+                    </table>
+                `;
+            }
+
+            const area = document.getElementById('customPrintArea');
+            area.innerHTML = `
+                <div class="cpa-header">
+                    <h2>${teacherName}</h2>
+                    <p>${titles[mode] || 'كشف متابعة الطالب'} — ${getActivePeriodText()}</p>
+                </div>
+                <div class="cpa-meta">
+                    <div>الطالب/ة: ${currentStudentData.student_name || '--'}</div>
+                    <div>كود الطالب: ${currentStudentData.barcode || '--'}</div>
+                    <div>المجموعة: ${groupName}</div>
+                    <div>مواعيد المجموعة: ${scheduleText}</div>
+                </div>
+                ${bodySections}
+                <div class="cpa-footer">
+                    <span>تاريخ الطباعة: ${getDisplayDate(new Date())}</span>
+                    <span>توقيع ولي الأمر: ..........................</span>
+                </div>
+            `;
+
+            document.body.classList.add('printing-custom-sheet');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => document.body.classList.remove('printing-custom-sheet'), 1500);
+            }, 200);
+        };
+
+        // ================= حساب المؤشر العام لأي فترة (للمقارنة بالشهر السابق) =================
+        function computeOverallForItems(items) {
+            let tAtt = 0, pAtt = 0, tHw = 0, sHw = 0, tEx = 0, cEx = 0;
+            items.forEach(item => {
+                if (item.att === 'present' || item.att === 'late') { tAtt++; pAtt++; }
+                else if (item.att === 'absent' || item.att === 'excused') { tAtt++; }
+
+                if (item.hw === 'done') { tHw++; sHw += 100; }
+                else if (item.hw === 'incomplete') { tHw++; sHw += 50; }
+                else if (item.hw === 'not_done') { tHw++; }
+
+                if (item.exam) {
+                    if (item.exam.status === 'tested' && Number(item.exam.max) > 0) {
+                        tEx += Math.round((Number(item.exam.grade) / Number(item.exam.max)) * 100);
+                        cEx++;
+                    } else if (item.exam.status === 'absent') {
+                        cEx++;
+                    }
+                }
+            });
+            const m = [];
+            if (tAtt > 0) m.push(Math.round((pAtt / tAtt) * 100));
+            if (cEx > 0) m.push(Math.round(tEx / cEx));
+            if (tHw > 0) m.push(Math.round(sHw / tHw));
+            return {
+                hasData: m.length > 0,
+                score: m.length > 0 ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : 0
+            };
+        }
+
+        // ================= تحديث الإحصائيات + شريط التقدم + المقارنة + السلوك + التنبيهات =================
+        function updateAnalyticsForFilteredData(filtered, selectedMonth) {
+            currentFilteredData = filtered;
+
+            let totalAttCount = 0;
+            let presentCount = 0;
+            let absentCount = 0;
+
+            let totalHwCount = 0;
+            let hwScoreSum = 0;
+            let hwDoneCount = 0;
+            let hwMissedCount = 0;
+
+            let totalExamPct = 0;
+            let examCount = 0;
+            let testedExamCount = 0;
+            let absentExamCount = 0;
+            const chartExams = [];
+
+            let posBehCount = 0;
+            let negBehCount = 0;
+            let notesCount = 0;
+
+            filtered.forEach(item => {
+                if (item.att === 'present' || item.att === 'late') {
+                    totalAttCount++;
+                    presentCount++;
+                } else if (item.att === 'absent' || item.att === 'excused') {
+                    totalAttCount++;
+                    absentCount++;
+                }
+
+                if (item.hw === 'done' || item.hw === 'incomplete' || item.hw === 'not_done') {
+                    totalHwCount++;
+                    if (item.hw === 'done') { hwScoreSum += 100; hwDoneCount++; }
+                    else if (item.hw === 'incomplete') { hwScoreSum += 50; }
+                    else if (item.hw === 'not_done') { hwMissedCount++; }
+                }
+
+                if (item.exam) {
+                    if (item.exam.status === 'tested' && Number(item.exam.max) > 0) {
+                        const pct = Math.round((Number(item.exam.grade) / Number(item.exam.max)) * 100);
+                        totalExamPct += pct;
+                        examCount++;
+                        testedExamCount++;
+                        chartExams.push({
+                            date: item.sortDate,
+                            label: `${item.sortDate.getDate()}/${item.sortDate.getMonth() + 1}`,
+                            pct,
+                            grade: item.exam.grade,
+                            max: item.exam.max,
+                            absent: false
+                        });
+                    } else if (item.exam.status === 'absent') {
+                        totalExamPct += 0;
+                        examCount++;
+                        absentExamCount++;
+                        chartExams.push({
+                            date: item.sortDate,
+                            label: `${item.sortDate.getDate()}/${item.sortDate.getMonth() + 1}`,
+                            pct: 0,
+                            grade: 0,
+                            max: item.exam.max || 0,
+                            absent: true
+                        });
+                    }
+                }
+
+                if (Array.isArray(item.positive)) posBehCount += item.positive.length;
+                if (Array.isArray(item.negative)) negBehCount += item.negative.length;
+                if (item.note && String(item.note).trim() !== '') notesCount++;
+            });
+
+            const attPerc = totalAttCount > 0 ? Math.round((presentCount / totalAttCount) * 100) : 0;
+            const absPerc = totalAttCount > 0 ? Math.round((absentCount / totalAttCount) * 100) : 0;
+            const avgGrade = examCount > 0 ? Math.round(totalExamPct / examCount) : 0;
+            const hwPerc = totalHwCount > 0 ? Math.round(hwScoreSum / totalHwCount) : 0;
+
+            document.getElementById('statPresentNum').innerText = totalAttCount > 0 ? `${presentCount} حصة (${attPerc}%)` : '0 حصة';
+            document.getElementById('statPresentSub').innerText = totalAttCount > 0
+                ? (presentCount === 0 ? `0 من ${totalAttCount} (لم يحضر)` : `${presentCount} من ${totalAttCount} محاضرة`)
+                : 'لا توجد حصص مسجلة';
+
+            document.getElementById('statAbsentNum').innerText = totalAttCount > 0 ? `${absentCount} غياب (${absPerc}%)` : '0 غياب';
+            document.getElementById('statAbsentSub').innerText = totalAttCount > 0
+                ? `${absentCount} من ${totalAttCount} محاضرة`
+                : 'لا توجد حصص مسجلة';
+
+            document.getElementById('statLectures').innerText = totalAttCount;
+            document.getElementById('statLecturesSub').innerText = selectedMonth === 'all' ? 'إجمالي الفترة' : selectedMonth;
+
+            document.getElementById('statAvgGrade').innerText = examCount > 0 ? `${avgGrade}%` : '--';
+            if (examCount === 0) {
+                document.getElementById('statAvgSub').innerText = 'لا توجد امتحانات';
+            } else if (testedExamCount === 0 && absentExamCount > 0) {
+                document.getElementById('statAvgSub').innerText = `لم يحضر (${absentExamCount} غياب)`;
+            } else if (absentExamCount > 0) {
+                document.getElementById('statAvgSub').innerText = `${examCount} امتحان (${absentExamCount} غياب)`;
+            } else {
+                document.getElementById('statAvgSub').innerText = `${examCount} امتحان`;
+            }
+
+            document.getElementById('statHwPerc').innerText = totalHwCount > 0 ? `${hwPerc}%` : '--';
+            document.getElementById('statHwSub').innerText = totalHwCount > 0
+                ? `${hwDoneCount} مكتمل من ${totalHwCount}`
+                : 'لا توجد واجبات';
+
+            // تحديث شريط ملخص السلوك والملاحظات
+            const behContent = document.getElementById('behSummaryContent');
+            if (behContent) {
+                if (posBehCount === 0 && negBehCount === 0 && notesCount === 0) {
+                    behContent.innerHTML = `<i class="fa-solid fa-user-shield" style="color:var(--text-muted);"></i> <span style="color:var(--text-muted);">لا توجد ملاحظات سلوكية في هذه الفترة</span>`;
+                } else {
+                    const chips = [];
+                    if (posBehCount > 0) chips.push(`<span class="beh-chip beh-chip-pos">✔ ${posBehCount} إيجابي</span>`);
+                    if (negBehCount > 0) chips.push(`<span class="beh-chip beh-chip-neg">✖ ${negBehCount} سلبي</span>`);
+                    if (notesCount > 0) chips.push(`<span class="beh-chip beh-chip-note"><i class="fa-regular fa-comment-dots"></i> ${notesCount} ملاحظة</span>`);
+                    behContent.innerHTML = `<i class="fa-solid fa-user-shield" style="color:var(--accent-gold);"></i> <span>السلوك:</span> ${chips.join('')}`;
+                }
+            }
+
+            const activeMetrics = [];
+            if (totalAttCount > 0) activeMetrics.push(attPerc);
+            if (examCount > 0) activeMetrics.push(avgGrade);
+            if (totalHwCount > 0) activeMetrics.push(hwPerc);
+            const overallScore = activeMetrics.length > 0
+                ? Math.round(activeMetrics.reduce((a, b) => a + b, 0) / activeMetrics.length)
+                : 0;
+
+            lastComputedStats = {
+                attPerc, avgGrade, hwPerc, overallScore,
+                totalAttCount, presentCount, absentCount,
+                examCount, absentExamCount, totalHwCount, hwDoneCount, hwMissedCount,
+                posBehCount, negBehCount
+            };
+            renderAutoInsights(lastComputedStats);
+
+            const progFill = document.getElementById('progFill');
+            const progPerc = document.getElementById('progPercentage');
+            const progHint = document.getElementById('progHint');
+            const progAiMsg = document.getElementById('progAiMsg');
+            const badgeEl = document.getElementById('excellenceBadge');
+            const cmpBadge = document.getElementById('progCompareBadge');
+
+            const periodText = selectedMonth === 'all' ? 'إجمالي الفترة' : `شهر ${selectedMonth}`;
+            progPerc.innerText = `${overallScore}%`;
+            setTimeout(() => { progFill.style.width = `${overallScore}%`; }, 60);
+
+            // مقارنة تلقائية بالشهر السابق
+            if (cmpBadge) {
+                const idx = availablePeriods.indexOf(selectedMonth);
+                if (selectedMonth !== 'all' && activeMetrics.length > 0 && idx !== -1 && idx + 1 < availablePeriods.length) {
+                    const prevLabel = availablePeriods[idx + 1];
+                    const prevItems = mergedTimelineData.filter(i => getMonthYearLabel(i.dateKey) === prevLabel);
+                    const prevRes = computeOverallForItems(prevItems);
+                    if (prevRes.hasData) {
+                        const diff = overallScore - prevRes.score;
+                        cmpBadge.style.display = 'inline-block';
+                        if (diff > 0) {
+                            cmpBadge.className = 'prog-compare-badge cmp-up';
+                            cmpBadge.innerText = `▲ تحسّن +${diff}% عن السابق`;
+                        } else if (diff < 0) {
+                            cmpBadge.className = 'prog-compare-badge cmp-down';
+                            cmpBadge.innerText = `▼ تراجع ${diff}% عن السابق`;
+                        } else {
+                            cmpBadge.className = 'prog-compare-badge cmp-flat';
+                            cmpBadge.innerText = `= نفس مستوى الشهر السابق`;
+                        }
+                    } else {
+                        cmpBadge.style.display = 'none';
+                    }
+                } else {
+                    cmpBadge.style.display = 'none';
+                }
+            }
+
+            if (activeMetrics.length === 0) {
+                progFill.style.background = 'gray';
+                progAiMsg.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> بانتظار البيانات';
+                progHint.innerText = `لا توجد سجلات مسجلة خلال ${periodText} حتى الآن.`;
+            } else if (overallScore >= 85) {
+                progFill.style.background = 'var(--accent-green)';
+                progAiMsg.innerHTML = '<i class="fa-solid fa-award" style="color:var(--accent-green);"></i> أداء ممتاز';
+                progHint.innerText = `مستوى ممتاز جداً واستقرار ملحوظ خلال ${periodText}.`;
+            } else if (overallScore >= 60) {
+                progFill.style.background = 'var(--accent-gold)';
+                progAiMsg.innerHTML = '<i class="fa-solid fa-thumbs-up" style="color:var(--accent-gold);"></i> أداء جيد';
+                progHint.innerText = `مستوى جيد خلال ${periodText}، يرجى الاستمرار بالمتابعة.`;
+            } else {
+                progFill.style.background = 'var(--accent-red)';
+                progAiMsg.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-red);"></i> يحتاج متابعة';
+                progHint.innerText = `مستوى يحتاج إلى تدخل سريع وتحسين خلال ${periodText}.`;
+            }
+
+            if (badgeEl) {
+                const isExcellent = totalAttCount > 0 && examCount > 0 && attPerc >= 90 && avgGrade >= 90;
+                badgeEl.style.display = isExcellent ? 'inline-flex' : 'none';
+            }
+
+            // التنبيهات الذكية + التذكير اللطيف بالاشتراك (من يوم 5 في الشهر)
+            const alerts = [];
+            const attOnly = filtered.filter(i => ['present', 'late', 'absent', 'excused'].includes(i.att));
+            if (attOnly.length >= 2 && (attOnly[0].att === 'absent' || attOnly[0].att === 'excused') && (attOnly[1].att === 'absent' || attOnly[1].att === 'excused')) {
+                alerts.push({ type: 'danger', msg: 'تنبيه هام: تغيّب الطالب عن آخر حصتين متتاليتين.' });
+            }
+            if (hwMissedCount >= 3) {
+                alerts.push({ type: 'danger', msg: `تنبيه واجبات: لم يسلّم الطالب الواجب ${hwMissedCount} مرات في هذه الفترة.` });
+            }
+            if (chartExams.length > 0 && chartExams[0].pct < 50) {
+                alerts.push({
+                    type: 'danger',
+                    msg: chartExams[0].absent
+                        ? 'تنبيه درجات: تغيّب الطالب عن آخر امتحان (تم احتساب الدرجة 0% لعدم الحضور).'
+                        : `تنبيه درجات: تراجعت درجة آخر امتحان إلى ${chartExams[0].pct}% (${chartExams[0].grade}/${chartExams[0].max}).`
+                });
+            }
+
+            if (currentStudentData) {
+                const todayDay = new Date().getDate();
+                const finSummary = buildMonthlyLedger(currentStudentData);
+                if (todayDay >= 5 && !finSummary.isExempt && !(finSummary.currentEntry && finSummary.currentEntry.paid)) {
+                    alerts.push({
+                        type: 'finance',
+                        msg: `تذكير لطيف: لم يتم تسجيل سداد اشتراك شهر ${finSummary.currentMonthName} (${finSummary.defaultSubVal} ج) حتى الآن — اضغط للتفاصيل.`
+                    });
+                }
+            }
+
+            const alertsBox = document.getElementById('smartAlertsBox');
+            if (alerts.length > 0) {
+                alertsBox.innerHTML = alerts.map(a => a.type === 'finance'
+                    ? `<div class="smart-alert-item alert-finance" onclick="openFinancialModal()"><i class="fa-solid fa-receipt"></i><span>${a.msg}</span></div>`
+                    : `<div class="smart-alert-item"><i class="fa-solid fa-triangle-exclamation"></i><span>${a.msg}</span></div>`
+                ).join('');
+                alertsBox.style.display = 'flex';
+            } else {
+                alertsBox.style.display = 'none';
+                alertsBox.innerHTML = '';
+            }
+
+            renderGradesChart(chartExams.slice().reverse());
+        }
+
+        function renderGradesChart(chronologicalExams) {
+            const card = document.getElementById('gradesChartCard');
+            const wrap = document.getElementById('gradesChartSvg');
+            const trendEl = document.getElementById('gradesChartTrend');
+
+            if (!card || !wrap || chronologicalExams.length < 2) {
+                if (card) card.style.display = 'none';
+                return;
+            }
+
+            card.style.display = 'block';
+            const data = chronologicalExams.slice(-8);
+            const firstPct = data[0].pct;
+            const lastPct = data[data.length - 1].pct;
+            const diff = lastPct - firstPct;
+
+            if (diff >= 5) {
+                trendEl.className = 'chart-trend trend-up';
+                trendEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> تصاعدي (+${diff}%)`;
+            } else if (diff <= -5) {
+                trendEl.className = 'chart-trend trend-down';
+                trendEl.innerHTML = `<i class="fa-solid fa-arrow-trend-down"></i> تراجع (${diff}%)`;
+            } else {
+                trendEl.className = 'chart-trend trend-flat';
+                trendEl.innerHTML = `<i class="fa-solid fa-minus"></i> مستقر`;
+            }
+
+            const width = 340;
+            const height = 125;
+            const padX = 28;
+            const padTop = 22;
+            const padBottom = 24;
+            const usableW = width - padX * 2;
+            const usableH = height - padTop - padBottom;
+
+            const points = data.map((ex, i) => {
+                const x = padX + (data.length === 1 ? usableW / 2 : (i / (data.length - 1)) * usableW);
+                const y = padTop + usableH - (Math.max(0, Math.min(100, ex.pct)) / 100) * usableH;
+                return { x, y, ...ex };
+            });
+
+            const polyPoints = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            const areaPoints = `${points[0].x.toFixed(1)},${(height - padBottom).toFixed(1)} ${polyPoints} ${points[points.length - 1].x.toFixed(1)},${(height - padBottom).toFixed(1)}`;
+
+            const dotsSvg = points.map(p => {
+                const dotColor = p.absent ? '#ef4444' : (p.pct >= 85 ? '#10b981' : (p.pct >= 60 ? '#fbbf24' : '#ef4444'));
+                const topLabel = p.absent ? 'غاب' : `${p.pct}%`;
+                return `
+                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${dotColor}" stroke="#0b1120" stroke-width="2"></circle>
+                    <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" fill="${p.absent ? '#fca5a5' : '#f8fafc'}" font-size="9" font-weight="800">${topLabel}</text>
+                    <text x="${p.x.toFixed(1)}" y="${(height - 7).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="700">${p.label}</text>
+                `;
+            }).join('');
+
+            wrap.innerHTML = `
+                <svg viewBox="0 0 ${width} ${height}" width="100%" height="125" style="display:block; direction:ltr;">
+                    <defs>
+                        <linearGradient id="gradeAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.35"/>
+                            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="${padX}" y1="${padTop}" x2="${width - padX}" y2="${padTop}" stroke="#334155" stroke-dasharray="3,3" stroke-width="1"/>
+                    <line x1="${padX}" y1="${padTop + usableH / 2}" x2="${width - padX}" y2="${padTop + usableH / 2}" stroke="#334155" stroke-dasharray="3,3" stroke-width="1"/>
+                    <line x1="${padX}" y1="${height - padBottom}" x2="${width - padX}" y2="${height - padBottom}" stroke="#334155" stroke-width="1"/>
+                    <polygon points="${areaPoints}" fill="url(#gradeAreaGrad)"></polygon>
+                    <polyline points="${polyPoints}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                    ${dotsSvg}
+                </svg>
+            `;
+        }
+
+        // ================= عرض السجل الشامل (Timeline) =================
+        function cleanBehaviorText(text) {
+            return String(text || '').replace(/[✔✖🌟⭐👏🏅⚠️📌🔔👍👎🔥💯✅❌]/gu, '').trim();
+        }
+
+        window.renderTimeline = function () {
+            const container = document.getElementById('timelineContainer');
+            const selectedMonth = document.getElementById('monthSelector').value;
+            container.innerHTML = '';
+
+            const periodFiltered = selectedMonth === 'all'
+                ? mergedTimelineData
+                : mergedTimelineData.filter(item => getMonthYearLabel(item.dateKey) === selectedMonth);
+
+            updateAnalyticsForFilteredData(periodFiltered, selectedMonth);
+
+            const displayList = periodFiltered.filter(item => {
+                if (activeTimelineFilter === 'present') return item.att === 'present' || item.att === 'late';
+                if (activeTimelineFilter === 'absent') return item.att === 'absent' || item.att === 'excused';
+                if (activeTimelineFilter === 'exams') return Boolean(item.exam);
+                return true;
+            });
+
+            if (displayList.length === 0) {
+                const hintMsg = periodFiltered.length === 0
+                    ? `لا توجد سجلات في ${getActivePeriodText()} حتى الآن — يمكنك عرض الشهور السابقة من الشريط بالأعلى.`
+                    : 'لا توجد عناصر مطابقة لهذا التصنيف في الفترة المختارة.';
+                container.innerHTML = `<div class="empty-timeline">${hintMsg}</div>`;
+                return;
+            }
+
+            displayList.forEach(item => {
+                let dotClass = 'dot-gray';
+                if (item.att === 'absent' || item.att === 'excused') {
+                    dotClass = 'dot-red';
+                } else if (
+                    item.att === 'present' ||
+                    item.att === 'late' ||
+                    (item.exam && item.exam.status === 'tested') ||
+                    (item.positive && item.positive.length > 0) ||
+                    (item.negative && item.negative.length > 0)
+                ) {
+                    dotClass = 'dot-green';
+                }
+
+                let attPill = '';
+                if (item.att === 'present') {
+                    attPill = '<div class="pill p-att-ok"><i class="fa-solid fa-check"></i> حضور</div>';
+                } else if (item.att === 'late') {
+                    const mins = item.late_mins ? ` (${item.late_mins} دقيقة)` : '';
+                    attPill = `<div class="pill p-att-late"><i class="fa-solid fa-clock"></i> تأخير${mins}</div>`;
+                } else if (item.att === 'excused') {
+                    attPill = '<div class="pill p-att-no" style="background:#fff7ed !important; color:#9a3412 !important; border-color:#fed7aa !important;"><i class="fa-solid fa-envelope-open-text"></i> غياب بعذر</div>';
+                } else if (item.att === 'absent') {
+                    attPill = '<div class="pill p-att-no"><i class="fa-solid fa-xmark"></i> غياب</div>';
+                }
+
+                let hwPill = '';
+                if (item.hw === 'done') {
+                    hwPill = '<div class="pill p-hw-ok"><i class="fa-solid fa-check"></i> واجب مسلم</div>';
+                } else if (item.hw === 'incomplete') {
+                    hwPill = '<div class="pill p-hw-inc"><i class="fa-solid fa-circle-half-stroke"></i> واجب ناقص</div>';
+                } else if (item.hw === 'not_done') {
+                    hwPill = '<div class="pill p-hw-no"><i class="fa-solid fa-xmark"></i> لم يسلم</div>';
+                }
+
+                let examPill = '';
+                if (item.exam) {
+                    if (item.exam.status === 'tested') {
+                        let avgBadge = '';
+                        let topBadge = '';
+                        const gInfo = groupExamAverages[item.dateKey];
+                        if (item.exam.group_avg !== undefined && item.exam.group_avg !== null && item.exam.group_avg !== '') {
+                            avgBadge = `<span class="exam-avg-tag">متوسط المجموعة: ${item.exam.group_avg}</span>`;
+                        } else if (gInfo) {
+                            avgBadge = `<span class="exam-avg-tag">متوسط المجموعة: ${gInfo.avgPct}%</span>`;
+                        }
+                        if (gInfo && gInfo.topGrade >= 0) {
+                            topBadge = `<span class="exam-top-tag">أعلى درجة: ${gInfo.topGrade}/${gInfo.max}</span>`;
+                        }
+                        examPill = `<div class="pill p-exam-ok"><i class="fa-solid fa-file-signature"></i> امتحان: <span style="direction:ltr; display:inline-block;">${item.exam.grade} / ${item.exam.max}</span> ${avgBadge} ${topBadge}</div>`;
+                    }
+ else if (item.exam.status === 'absent') {
+                        examPill = '<div class="pill p-exam-no" style="color:#dc2626; border-color:#fecaca; background:#fef2f2;"><i class="fa-solid fa-file-circle-xmark"></i> غاب امتحان (0% - لم يحضر)</div>';
+                    } else {
+                        examPill = '<div class="pill p-exam-no"><i class="fa-solid fa-forward"></i> إعفاء</div>';
+                    }
+                }
+
+                let behPill = '';
+                const behParts = [];
+                if (Array.isArray(item.positive) && item.positive.length > 0) {
+                    behParts.push(...item.positive.map(b => `✔ ${cleanBehaviorText(b)}`));
+                }
+                if (Array.isArray(item.negative) && item.negative.length > 0) {
+                    behParts.push(...item.negative.map(b => `✖ ${cleanBehaviorText(b)}`));
+                }
+                if (behParts.length > 0) {
+                    behPill = `<div class="pill p-beh"><i class="fa-solid fa-user-shield"></i> السلوك: ${behParts.join(' | ')}</div>`;
+                }
+
+                const noteHtml = item.note
+                    ? `<div class="tl-sub-note"><i class="fa-regular fa-comment-dots"></i> ملاحظة المستر: ${item.note}</div>`
+                    : '';
+
+                container.innerHTML += `
+                    <div class="tl-card">
+                        <div class="tl-dot ${dotClass}"></div>
+                        <div class="tl-date-row" style="flex-wrap:wrap; gap:4px;">
+                            <span class="tl-date"><i class="fa-regular fa-calendar-days"></i> ${item.displayDate}</span>
+                            ${item.lecture_title ? `<span style="font-size:10px; font-weight:900; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; padding:3px 7px; border-radius:4px;"><i class="fa-solid fa-chalkboard"></i> ${item.lecture_title}</span>` : ''}
+                        </div>
+                        <div class="tl-pills-container">
+                            ${attPill}
+                            ${hwPill}
+                            ${examPill}
+                            ${behPill}
+                        </div>
+                        ${noteHtml}
+                    </div>
+                `;
+            });
+        };
+
+        // ================= 1. تبديل الوضع النهاري / الليلي وحفظ الاختيار =================
+        const LS_THEME_MODE = 'alfayrooz_report_theme';
+
+        function applyThemeMode(mode) {
+            const isLight = mode === 'light';
+            document.body.classList.toggle('light-theme', isLight);
+            const btn = document.getElementById('btnThemeToggle');
+            if (btn) {
+                btn.innerHTML = isLight
+                    ? '<i class="fa-solid fa-moon"></i>'
+                    : '<i class="fa-solid fa-sun"></i>';
+                btn.title = isLight ? 'التحويل للوضع الليلي' : 'التحويل للوضع النهاري';
+            }
+        }
+
+        window.toggleThemeMode = function () {
+            const nextMode = document.body.classList.contains('light-theme') ? 'dark' : 'light';
+            applyThemeMode(nextMode);
+            try { localStorage.setItem(LS_THEME_MODE, nextMode); } catch {}
+        };
+
+        try {
+            const savedTheme = localStorage.getItem(LS_THEME_MODE);
+            if (savedTheme === 'light' || savedTheme === 'dark') {
+                applyThemeMode(savedTheme);
+            }
+        } catch {}
+
+        // ================= 2. تثبيت البوابة على الشاشة الرئيسية ونسخ الرابط المباشر =================
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        function buildDirectPortalUrl() {
+            const url = new URL(window.location.href);
+            url.search = '';
+            if (activeCenterId) url.searchParams.set('c', activeCenterId);
+            if (currentStudentData && currentStudentData.barcode) {
+                url.searchParams.set('code', currentStudentData.barcode);
+            }
+            return url.toString();
+        }
+
+        window.copyDirectPortalLink = async function () {
+            const link = buildDirectPortalUrl();
+            try {
+                await navigator.clipboard.writeText(link);
+            } catch {
+                const ta = document.createElement('textarea');
+                ta.value = link;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+            Swal.fire({
+                toast: true,
+                position: 'top',
+                icon: 'success',
+                title: currentStudentData ? 'تم نسخ الرابط المباشر بالكود بنجاح' : 'تم نسخ رابط البوابة بنجاح',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        };
+
+        window.triggerPwaInstall = async function () {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+        };
+
+        window.openInstallPortalModal = function () {
+            const hasCode = Boolean(currentStudentData && currentStudentData.barcode);
+            const directBtnLabel = hasCode
+                ? 'نسخ الرابط المباشر بالكود (دخول فوري)'
+                : 'نسخ رابط البوابة';
+            const pwaBtnHtml = deferredInstallPrompt
+                ? `<button class="dm-btn dm-btn-wa" onclick="triggerPwaInstall()"><i class="fa-solid fa-download"></i> تثبيت سريع على الموبايل</button>`
+                : '';
+
+            Swal.fire({
+                title: '<span style="font-size:15px; color:#38bdf8;"><i class="fa-solid fa-mobile-screen-button"></i> تثبيت البوابة على الموبايل</span>',
+                html: `
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">
+                        أضف البوابة كأيقونة على شاشة موبايلك لمتابعة الطالب في ثانية واحدة دون فقدان الرابط:
+                    </div>
+                    <div class="install-steps-box">
+                        <div class="install-step-card">
+                            <div class="install-step-title"><i class="fa-brands fa-android"></i> هواتف أندرويد (متصفح Chrome):</div>
+                            <div>1- اضغط على الثلاث نقاط <strong>(⋮)</strong> أعلى المتصفح.</div>
+                            <div>2- اختر <strong>«الإضافة إلى الشاشة الرئيسية»</strong> ثم اضغط إضافة.</div>
+                        </div>
+                        <div class="install-step-card">
+                            <div class="install-step-title"><i class="fa-brands fa-apple"></i> هواتف آيفون (متصفح Safari):</div>
+                            <div>1- اضغط على زر المشاركة <strong>(⬆️)</strong> أسفل الشاشة.</div>
+                            <div>2- اختر <strong>«إضافة إلى الصفحة الرئيسية»</strong> ثم اضغط إضافة.</div>
+                        </div>
+                    </div>
+                    <div class="detail-modal-actions" style="flex-direction:column;">
+                        ${pwaBtnHtml}
+                        <button class="dm-btn dm-btn-print" onclick="copyDirectPortalLink()">
+                            <i class="fa-solid fa-link"></i> ${directBtnLabel}
+                        </button>
+                    </div>
+                `,
+                confirmButtonText: 'إغلاق',
+                confirmButtonColor: '#3b82f6',
+                background: '#161e2e',
+                color: '#f8fafc'
+            });
+        };
+
+        // ================= 3. سطر التحليل التلقائي (نقطة القوة + المطلوب التركيز عليه) =================
+        function renderAutoInsights(st) {
+            const box = document.getElementById('aiInsightsBox');
+            if (!box) return;
+
+            if (!st || (st.totalAttCount === 0 && st.examCount === 0 && st.totalHwCount === 0)) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                lastComputedStats.strengthText = '';
+                lastComputedStats.focusText = '';
+                return;
+            }
+
+            const metrics = [];
+            if (st.totalAttCount > 0) metrics.push({ key: 'att', val: st.attPerc });
+            if (st.examCount > 0) metrics.push({ key: 'exam', val: st.avgGrade });
+            if (st.totalHwCount > 0) metrics.push({ key: 'hw', val: st.hwPerc });
+
+            const sortedHigh = metrics.slice().sort((a, b) => b.val - a.val);
+            const sortedLow = metrics.slice().sort((a, b) => a.val - b.val);
+            const best = sortedHigh[0];
+            const worst = sortedLow[0];
+
+            let strengthText = '';
+            if (metrics.length >= 2 && metrics.every(m => m.val >= 85)) {
+                strengthText = `تميز شامل في الالتزام والمستوى العام (${st.overallScore}%).`;
+            } else if (best && best.val >= 70) {
+                if (best.key === 'att') strengthText = `انتظام جيد جداً في الحضور (${st.attPerc}% — ${st.presentCount} من ${st.totalAttCount} حصة).`;
+                else if (best.key === 'exam') strengthText = `تحصيل علمي قوي في الامتحانات بمعدل ${st.avgGrade}%.`;
+                else if (best.key === 'hw') strengthText = `التزام واضح بحل وتسليم الواجبات (${st.hwPerc}%).`;
+            } else if (st.posBehCount > 0) {
+                strengthText = `تفاعل وسلوك إيجابي ملحوظ داخل الحصة (${st.posBehCount} ملاحظة إيجابية).`;
+            } else {
+                strengthText = 'البداية تحتاج تشجيعاً ومتابعة يومية لرفع الثقة والمستوى.';
+            }
+
+            let focusText = '';
+            if (st.absentExamCount > 0) {
+                focusText = `عدم التغيب عن الامتحانات (غاب ${st.absentExamCount} امتحان وتُحسب 0% في المتوسط).`;
+            } else if (worst && worst.val < 80) {
+                if (worst.key === 'att') focusText = `تقليل أيام الغياب والانتظام في المواعيد (غاب ${st.absentCount} من ${st.totalAttCount} حصة).`;
+                else if (worst.key === 'exam') focusText = `مراجعة الدروس وحل تدريبات إضافية لرفع معدل الدرجات (${st.avgGrade}%).`;
+                else if (worst.key === 'hw') focusText = `الانتظام في حل وتسليم الواجبات كاملة أولاً بأول (${st.hwPerc}%).`;
+            } else if (st.negBehCount > 0) {
+                focusText = `مراعاة الملاحظات السلوكية المسجلة خلال الحصص (${st.negBehCount} ملاحظة).`;
+            } else {
+                focusText = 'الاستمرار على نفس الالتزام والمستوى الممتاز خلال الفترة القادمة.';
+            }
+
+            lastComputedStats.strengthText = strengthText;
+            lastComputedStats.focusText = focusText;
+
+            box.innerHTML = `
+                <div class="ai-insight-row ai-strength">
+                    <i class="fa-solid fa-circle-check" style="color:var(--accent-green);"></i>
+                    <span><strong>نقطة القوة:</strong> ${strengthText}</span>
+                </div>
+                <div class="ai-insight-row ai-focus">
+                    <i class="fa-solid fa-bullseye" style="color:var(--accent-gold);"></i>
+                    <span><strong>المطلوب التركيز عليه:</strong> ${focusText}</span>
+                </div>
+            `;
+            box.style.display = 'flex';
+        }
+
+        // ================= 4. مشاركة ملخص الشهر للأسرة عبر واتساب =================
+        window.shareFamilyMonthlySummary = function () {
+            if (!currentStudentData) return;
+            const st = lastComputedStats || {};
+            const groupName = (currentGroupData && currentGroupData.group_name) || currentStudentData.group_name || 'غير محدد';
+            const teacherName = (currentCenterData && currentCenterData.teacher_name) ? currentCenterData.teacher_name : 'بوابة المتابعة الإلكترونية';
+            const aiRatingEl = document.getElementById('progAiMsg');
+            const aiRatingTxt = aiRatingEl ? aiRatingEl.innerText.trim() : '';
+
+            const attLine = st.totalAttCount > 0
+                ? `• الحضور: ${st.presentCount} من ${st.totalAttCount} حصة (${st.attPerc}%)\n• الغياب: ${st.absentCount} حصة`
+                : '• الحضور والغياب: لا توجد حصص مسجلة';
+            const examLine = st.examCount > 0
+                ? `• معدل الدرجات: ${st.avgGrade}% (${st.examCount} امتحان${st.absentExamCount > 0 ? ` منهم ${st.absentExamCount} غياب` : ''})`
+                : '• معدل الدرجات: لا توجد امتحانات مسجلة';
+            const hwLine = st.totalHwCount > 0
+                ? `• نسبة الواجب: ${st.hwPerc}% (${st.hwDoneCount} مكتمل من ${st.totalHwCount})`
+                : '• نسبة الواجب: لا توجد واجبات مسجلة';
+
+            let msg = `📊 ملخص متابعة الطالب/ة: ${currentStudentData.student_name || ''}\n`;
+            msg += `🏫 المجموعة: ${groupName}\n`;
+            msg += `📅 الفترة: ${getActivePeriodText()}\n\n`;
+            msg += `${attLine}\n${examLine}\n${hwLine}\n`;
+            msg += `⭐ التقييم العام: ${st.overallScore || 0}% (${aiRatingTxt})\n`;
+            if (st.strengthText) msg += `\n✅ نقطة القوة: ${st.strengthText}`;
+            if (st.focusText) msg += `\n🎯 التركيز القادم: ${st.focusText}`;
+            msg += `\n\n— ${teacherName}`;
+
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+    </script>
+</body>
+</html>
